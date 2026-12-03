@@ -1,0 +1,9 @@
+{
+  "trailingSlash": true,
+  "headers": [
+    {
+      "source": "/(.*)\\.(mp4|woff2|jpg)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
+  ]
+}
