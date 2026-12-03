@@ -2,25 +2,774 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>ЦЯЛО — Prototypes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ЦЯЛО — Tsyalo prototype v3</title>
 <style>
-  @font-face{font-family:'TsyaloMono';src:url('01-carousel/fonts/tsyalo-mono-400-latin.woff2') format('woff2');unicode-range:U+0000-00FF}
-  @font-face{font-family:'TsyaloMono';src:url('01-carousel/fonts/tsyalo-mono-400-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100vh;background:#050505;color:#DAF33F;font:14px/1.5 'TsyaloMono',ui-monospace,monospace;
-       text-transform:uppercase;padding:24px;display:flex;flex-direction:column;gap:48px}
-  ol{list-style:none;display:grid;gap:12px}
-  a{color:inherit;text-decoration:none;display:flex;gap:24px;padding:12px 0;border-bottom:1px solid #DAF33F33}
-  a:hover span:last-child{text-decoration:underline;text-underline-offset:4px}
-  a:focus-visible{outline:1px dashed #DAF33F;outline-offset:4px}
+  @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:400; font-display:block; src:url('fonts/tsyalo-mono-400-latin.woff2') format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:400; font-display:block; src:url('fonts/tsyalo-mono-400-cyrillic.woff2') format('woff2'); unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:500; font-display:block; src:url('fonts/tsyalo-mono-500-latin.woff2') format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:500; font-display:block; src:url('fonts/tsyalo-mono-500-cyrillic.woff2') format('woff2'); unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+
+  :root { --bg:#121212; --lime:#daf33f; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--lime); overscroll-behavior:none; }
+  body { font:400 12px/16px 'TT Hoves Pro Mono VF Trial','TT Hoves Pro Mono Trial','TT Hoves Pro Mono','TsyaloMono',ui-monospace,monospace;
+    font-feature-settings:"ss15" 1; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+
+  #stage { position:fixed; inset:0; overflow:hidden; touch-action:none; z-index:1; }
+  #gl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  .logo { position:fixed; left:50%; top:50%; width:192px; height:30.85px; transform:translate(-50%,-50%); z-index:2; pointer-events:none;
+    mix-blend-mode:difference; clip-path:inset(0 0 100% 0); transition:clip-path 1.1s cubic-bezier(.7,0,.2,1); }
+  body.revealed .logo { clip-path:inset(0 0 0 0); }
+
+  .t { position:fixed; z-index:3; white-space:nowrap; }
+  .t .ln { display:block; }
+
+  /* roll text: every unit (letter or word) has two stacked copies inside a mask */
+  .u { display:inline-block; position:relative; overflow:hidden; padding:0 .3em; margin:0 -.3em; vertical-align:top; }
+  .u > span { display:block; transition:transform var(--rd,.65s) cubic-bezier(.7,0,.2,1);
+    transition-delay:calc(var(--base,0s) + var(--i,0) * var(--st,.014s)); }
+  .u > span + span { position:absolute; left:.3em; top:100%; }
+  .w { display:inline-block; white-space:nowrap; }
+  .sp { white-space:pre; }
+  .pre .u > span { transform:translateY(105%); transition:none; }
+  .roll-link:hover .u > span, .roll-link:focus-visible .u > span { transform:translateY(-100%); }
+
+  .ico { display:block; transition:opacity .8s cubic-bezier(.7,0,.2,1) .25s, transform .8s cubic-bezier(.7,0,.2,1) .25s; }
+  .ico svg { display:block; overflow:visible; }
+  body:not(.revealed) .ico { opacity:0; transform:translateY(60%); }
+
+  .menu-wrap { left:24px; top:24px; }
+  .menu { display:flex; align-items:center; gap:4px; font:inherit; font-weight:500; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  .menu .ico { width:5.15px; height:5.15px; }
+  .menu .ico circle { transition:fill .3s; }
+  .menu-wrap.open .menu .ico circle { fill:#DAF33F; }
+  .dropdown { display:flex; flex-direction:column; gap:4px; margin-top:4px; pointer-events:none; }
+  .menu-wrap.open .dropdown { pointer-events:auto; }
+  .dropdown a { width:max-content; }
+  .dropdown .u > span { transform:translateY(105%); }
+  .menu-wrap.open .dropdown .u > span { transform:translateY(0); }
+  .menu-wrap.open .dropdown a:hover .u > span, .menu-wrap.open .dropdown a:focus-visible .u > span { transform:translateY(-100%); }
+  /* exit: the visible copy rolls up and out of the mask; the hidden copy stays parked below */
+  .menu-wrap.leaving .dropdown .u > span:first-child { transform:translateY(-105%); }
+  .menu-wrap.leaving .dropdown .u > span + span { transform:translateY(0); }
+  /* an item that was hovered is showing its second copy — roll that one out too */
+  .menu-wrap.leaving .dropdown a.hov .u > span { transform:translateY(-205%); }
+  .menu-wrap.reset .dropdown .u > span { transition:none !important; }
+  .email { left:calc(14.29% + 18.29px); bottom:24px; }
+  .email::after { content:''; position:absolute; left:0; right:0; top:15px; height:1px; background:currentColor;
+    transform:scaleX(0); transform-origin:right; transition:transform .35s cubic-bezier(.7,0,.2,1); }
+  /* the line draws only after the letter roll has finished (last letter = 18 staggers in) */
+  .email:hover::after, .email:focus-visible::after { transform:scaleX(1); transform-origin:left;
+    transition:transform .6s cubic-bezier(.7,0,.2,1) calc(var(--rd,.65s) + 18 * var(--st,.014s)); }
+  .socials { right:2.06%; bottom:24.54px; display:flex; gap:6px; align-items:center; }
+  .socials a { display:block; width:14.914px; height:14.914px; }
+
+  #stats { position:fixed; left:12px; bottom:10px; white-space:pre; color:#888; pointer-events:none; z-index:20; font:10px/1.3 ui-monospace,monospace; }
+  #figov { position:fixed; left:0; top:0; width:1440px; height:900px; pointer-events:none; z-index:25; display:none; }
+  #kbd { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:20; opacity:0; transition:opacity .4s; font:10px ui-monospace,monospace; color:#666; pointer-events:none; }
+  body.revealed #kbd { opacity:.6; }
+
+  #panel { position:fixed; top:8px; right:8px; bottom:8px; width:322px; overflow:auto; overscroll-behavior:contain;
+    font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#eee;
+    background:rgba(24,24,24,.94); backdrop-filter:blur(8px); border:1px solid #333; border-radius:8px; padding:6px 8px 10px; z-index:30; }
+  #panel.hidden { display:none; }
+  #panel h1 { font-size:11px; letter-spacing:.12em; margin:4px 0 6px; color:#fff; display:flex; justify-content:space-between; }
+  #panel details { border-top:1px solid #2c2c2c; padding:4px 0; }
+  #panel summary { cursor:pointer; color:#daf33f; text-transform:uppercase; letter-spacing:.08em; padding:3px 0; user-select:none; }
+  .row { display:grid; grid-template-columns:118px 1fr 44px; gap:6px; align-items:center; margin:3px 0; }
+  .row label { color:#bbb; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:help; }
+  .row input[type=range] { width:100%; accent-color:#daf33f; }
+  .row .val { text-align:right; color:#fff; font-variant-numeric:tabular-nums; }
+  .row select, .row input[type=color] { width:100%; background:#222; color:#eee; border:1px solid #444; border-radius:3px; }
+  .row.chk { grid-template-columns:118px 1fr; }
+  .sub { color:#777; margin:6px 0 2px; text-transform:uppercase; letter-spacing:.08em; font-size:10px; }
+  .btns { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+  #panel button { background:#2a2a2a; color:#eee; border:1px solid #444; border-radius:4px; padding:4px 7px; font:inherit; cursor:pointer; }
+  #panel button:hover { background:#3a3a3a; }
+  #panel textarea { width:100%; height:90px; background:#111; color:#cfc; border:1px solid #333; font:10px ui-monospace,monospace; }
+  .note { color:#888; margin:4px 0; }
+  #easeCv { width:100%; height:80px; background:#111; border:1px solid #333; border-radius:4px; display:block; margin:4px 0; }
 </style>
 </head>
-<body>
-  <p>ЦЯЛО — прототипи</p>
-  <ol>
-    <li><a href="01-carousel/"><span>01</span><span>Carousel</span></a></li>
-  </ol>
+<body class="pre">
+<div id="stage"><canvas id="gl"></canvas></div>
+
+<svg class="logo" viewBox="0 0 192 31" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Цяло">
+<path d="M68.0517 26.911C68.0517 26.6884 67.9392 26.5057 67.7934 26.4766C67.7804 26.4742 60.588 26.4725 60.5744 26.4725H50.9748C50.3163 26.4725 49.7822 25.6877 49.7822 24.7202V0.437665C49.7822 0.195994 49.6488 0 49.4843 0H35.173C35.0085 0 34.8751 0.195994 34.8751 0.437665V24.7202C34.8751 25.6877 34.341 26.4725 33.6825 26.4725H16.1008C15.4423 26.4725 14.9082 25.6877 14.9082 24.7202V0.437665C14.9082 0.195994 14.7748 0 14.6103 0H0.29787C0.133391 0 0 0.195994 0 0.437665V28.65C0 29.86 0.667523 30.84 1.49048 30.84H11.0438V30.8525H34.8033V30.8458H38.163H59.7142C59.8787 30.8458 60.012 30.6498 60.012 30.4082L68.0511 26.9102L68.0517 26.911Z" fill="#DAF33F"/>
+<path d="M92.1565 0.00664387V0H66.2808V0.00664387H58.4215C54.7899 0.00664387 51.8457 4.3318 51.8457 9.66849C51.8457 15.0043 54.7894 19.3303 58.4215 19.3303H66.2808H66.7533H74.572C74.9128 19.3303 74.9869 20.0346 74.6624 20.1857L53.677 29.9921C53.3526 30.1441 53.4266 30.8475 53.7674 30.8475H66.7076C66.7381 30.8475 66.7686 30.8408 66.798 30.8267L90.8136 19.6044C91.0057 19.5147 91.2019 19.7256 91.2019 20.0221V30.4098C91.2019 30.6515 91.3353 30.8475 91.4997 30.8475H105.811C105.976 30.8475 106.109 30.6515 106.109 30.4098V0.444309C106.109 0.202638 105.976 0.00664387 105.811 0.00664387H92.1565ZM67.946 4.3808H90.9034C91.0679 4.3808 91.2013 4.5768 91.2013 4.81847V14.5102C91.2013 14.7519 91.0679 14.9479 90.9034 14.9479H67.946C67.2875 14.9479 66.7533 14.1631 66.7533 13.1956V6.13229C66.7533 5.16478 67.2875 4.37997 67.946 4.37997V4.3808Z" fill="#DAF33F"/>
+<path d="M179.564 0.00488281H138.034C137.87 0.00488281 137.736 0.200877 137.736 0.442548V30.4072C137.736 30.6489 137.87 30.8449 138.034 30.8449H191.701C191.866 30.8449 191.999 30.6489 191.999 30.4072V0.442548C191.999 0.200877 191.866 0.00488281 191.701 0.00488281H179.564ZM152.643 24.2741V6.57567C152.643 5.36565 153.311 4.38568 154.134 4.38568H175.601C176.424 4.38568 177.091 5.36649 177.091 6.57567V24.2741C177.091 25.4841 176.424 26.4641 175.601 26.4641H154.134C153.31 26.4641 152.643 25.4833 152.643 24.2741Z" fill="#DAF33F"/>
+<path d="M152.307 0.00488281H140.17H137.698H129.843H129.419C129.118 0.00488281 128.824 0.138591 128.576 0.388566L98.472 30.046C98.2301 30.2893 98.3477 30.8457 98.6405 30.8457H112.493C112.553 30.8457 112.612 30.8191 112.662 30.7693L135.364 8.56883C136.353 7.57225 137.698 8.61285 137.698 10.3751V30.4081C137.698 30.6497 137.831 30.8457 137.995 30.8457H140.17H152.307C152.471 30.8457 152.605 30.6497 152.605 30.4081V0.442548C152.605 0.200877 152.471 0.00488281 152.307 0.00488281Z" fill="#DAF33F"/>
+</svg>
+
+<!-- top-left: ○ МЕНЮ -->
+<div class="t menu-wrap" id="menu">
+  <button type="button" class="menu roll-link" aria-expanded="false" aria-controls="dropdown"><span class="ico"><svg width="5.15" height="5.15" viewBox="0 0 6 6" fill="none"><circle cx="2.5752" cy="2.5752" r="2.0752" stroke="#DAF33F"/></svg></span><span data-roll>МЕНЮ</span></button>
+  <nav class="dropdown" id="dropdown" aria-label="Меню">
+    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.00s">ПРОЕКТИ</span></a>
+    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.05s">КОНТАКТ</span></a>
+    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.10s">ЗА НАС</span></a>
+  </nav>
+</div>
+
+<!-- top-right -->
+<div class="t" style="left:calc(85.71% - 10.29px); top:27.03px;"><span data-roll>ОСНОВАНО В СОФИЯ</span></div>
+<span class="t ico" style="right:calc(2.06% - 1px); top:28.62px; width:48px; height:14px; padding:1px;"><svg width="46" height="12" viewBox="0 0 46 12" fill="none" style="overflow:visible"><path d="M0 5.77217C0 2.41054 2.31497 0 5.73655 0C9.15813 0 11.4731 2.41054 11.4731 5.77217C11.4731 9.1338 9.15813 11.5623 5.73655 11.5623C2.31497 11.5623 0 9.11586 0 5.77217ZM10.6476 5.77217C10.6476 2.86514 8.67959 0.783581 5.73655 0.783581C2.79351 0.783581 0.825489 2.86514 0.825489 5.77217C0.825489 8.6792 2.79351 10.7787 5.73655 10.7787C8.67959 10.7787 10.6476 8.65528 10.6476 5.77217ZM6.74747 3.97771C6.74747 3.40348 6.36461 3.02067 5.79036 3.02067C5.10246 3.02067 4.62391 3.48126 4.62391 4.33662H2.82937C2.82937 2.70964 3.99585 1.58509 5.8502 1.58509C7.5909 1.58509 8.60181 2.54213 8.60181 4.0136C8.60181 4.92877 8.21898 5.59872 7.45332 6.30454L6.30482 7.37522L5.48529 8.08108V8.14088H8.60181V9.64824H2.94303V8.33229L6.1134 5.29366C6.60989 4.81513 6.74148 4.39642 6.74148 3.97771H6.74747Z" fill="#DAF33F"/><path d="M11.4727 5.77217C11.4727 2.41054 13.7876 0 17.2092 0C20.6308 0 22.9457 2.41054 22.9457 5.77217C22.9457 9.1338 20.6308 11.5623 17.2092 11.5623C13.7876 11.5623 11.4727 9.11586 11.4727 5.77217ZM22.1202 5.77217C22.1202 2.86514 20.1522 0.783581 17.2092 0.783581C14.2662 0.783581 12.2981 2.86514 12.2981 5.77217C12.2981 8.6792 14.2662 10.7787 17.2092 10.7787C20.1522 10.7787 22.1202 8.65528 22.1202 5.77217ZM13.9192 5.69441C13.9192 3.09244 15.1635 1.58509 17.2272 1.58509C19.2909 1.58509 20.535 3.09244 20.535 5.69441C20.535 8.29638 19.2909 9.82169 17.2272 9.82169C15.1635 9.82169 13.9192 8.2904 13.9192 5.69441ZM17.2272 8.31433C18.1663 8.31433 18.6209 7.32139 18.6209 5.69441C18.6209 4.06743 18.1603 3.09245 17.2272 3.09245C16.294 3.09245 15.8155 4.08537 15.8155 5.69441C15.8155 7.30345 16.2761 8.31433 17.2272 8.31433Z" fill="#DAF33F"/><path d="M22.9414 5.77217C22.9414 2.41054 25.2564 0 28.678 0C32.0996 0 34.4145 2.41054 34.4145 5.77217C34.4145 9.1338 32.0996 11.5623 28.678 11.5623C25.2564 11.5623 22.9414 9.11586 22.9414 5.77217ZM33.589 5.77217C33.589 2.86514 31.621 0.783581 28.678 0.783581C25.735 0.783581 23.7669 2.86514 23.7669 5.77217C23.7669 8.6792 25.735 10.7787 28.678 10.7787C31.621 10.7787 33.589 8.65528 33.589 5.77217ZM29.6889 3.97771C29.6889 3.40348 29.3061 3.02067 28.7318 3.02067C28.0439 3.02067 27.5653 3.48126 27.5653 4.33662H25.7708C25.7708 2.70964 26.9373 1.58509 28.7916 1.58509C30.5323 1.58509 31.5432 2.54213 31.5432 4.0136C31.5432 4.92877 31.1604 5.59872 30.3948 6.30454L29.2462 7.37522L28.4267 8.08108V8.14088H31.5432V9.64824H25.8845V8.33229L29.0548 5.29366C29.5513 4.81513 29.6829 4.39642 29.6829 3.97771H29.6889Z" fill="#DAF33F"/><path d="M34.4102 5.77217C34.4102 2.41054 36.7251 0 40.1467 0C43.5682 0 45.8832 2.41054 45.8832 5.77217C45.8832 9.1338 43.5682 11.5623 40.1467 11.5623C36.7251 11.5623 34.4102 9.11586 34.4102 5.77217ZM45.0577 5.77217C45.0577 2.86514 43.0897 0.783581 40.1467 0.783581C37.2036 0.783581 35.2356 2.86514 35.2356 5.77217C35.2356 8.6792 37.2036 10.7787 40.1467 10.7787C43.0897 10.7787 45.0577 8.65528 45.0577 5.77217ZM37.0302 5.75425C37.0302 3.11638 38.1607 1.58509 40.2782 1.58509C41.7318 1.58509 42.689 2.38662 42.9522 3.76238H41.1337C41.038 3.23002 40.697 2.94291 40.1766 2.94291C39.4289 2.94291 38.8187 3.57096 38.8187 5.13813H38.8546C39.2733 4.62372 39.8895 4.35455 40.6133 4.35455C42.1207 4.35455 43.1555 5.42526 43.1735 7.02832C43.1735 8.70913 42.007 9.82169 40.2125 9.82169C38.1846 9.82169 37.0182 8.36818 37.0182 5.74826L37.0302 5.75425ZM40.1048 8.41006C40.9064 8.41006 41.3072 7.83582 41.3072 7.05223C41.3072 6.23276 40.9064 5.67648 40.1048 5.67648C39.3033 5.67648 38.9025 6.23276 38.9025 7.05223C38.9025 7.8717 39.3033 8.41006 40.1048 8.41006Z" fill="#DAF33F"/></svg></span>
+
+<!-- bottom -->
+<div class="t" style="left:24px; bottom:24px;"><span class="ln" data-roll>КРИЕЙТИВ</span><span class="ln" data-roll>СТУДИО</span></div>
+<div class="t" style="left:calc(7.145% + 25.5px); bottom:24px;"><span data-roll>//</span></div>
+<a href="mailto:hello@tsyalo.studio" class="t email roll-link"><span data-roll>HELLO@TSYALO.STUDIO</span></a>
+<div class="t socials">
+  <a href="#" aria-label="Facebook" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 0C3.3387 0 0 3.3387 0 7.45712C0 10.9542 2.40775 13.8887 5.65578 14.6947V9.73602H4.11812V7.45712H5.65578V6.47517C5.65578 3.93706 6.80447 2.76063 9.29634 2.76063C9.76883 2.76063 10.584 2.85339 10.9175 2.94586V5.01148C10.7415 4.99299 10.4358 4.98374 10.0561 4.98374C8.83341 4.98374 8.36092 5.44698 8.36092 6.65115V7.45712H10.7967L10.3782 9.73602H8.36092V14.8597C12.0534 14.4137 14.9145 11.2698 14.9145 7.45712C14.9142 3.3387 11.5755 0 7.45712 0Z" fill="#DAF33F"/></svg></a>
+  <a href="#" aria-label="X" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M11.3881 1.18359H13.4845L8.90454 6.41818L14.2925 13.5413H10.0738L6.76951 9.22115L2.9887 13.5413H0.891061L5.78977 7.94229L0.621094 1.18359H4.94691L7.93367 5.13235L11.3881 1.18359ZM10.6524 12.2865H11.814L4.31572 2.37247H3.06918L10.6524 12.2865Z" fill="#DAF33F"/></svg></a>
+  <a href="#" aria-label="Instagram" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 1.34286C9.44957 1.34286 9.68552 1.3516 10.4691 1.38656C11.1973 1.4186 11.5906 1.54094 11.8527 1.6429C12.1994 1.77689 12.4499 1.94002 12.7091 2.19927C12.9713 2.46143 13.1315 2.70903 13.2655 3.05567C13.3675 3.31784 13.4898 3.71399 13.5219 4.43932C13.5568 5.22581 13.5656 5.46176 13.5656 7.45129C13.5656 9.44374 13.5568 9.67969 13.5219 10.4633C13.4898 11.1915 13.3675 11.5848 13.2655 11.8469C13.1315 12.1936 12.9684 12.4441 12.7091 12.7033C12.447 12.9655 12.1994 13.1257 11.8527 13.2597C11.5906 13.3616 11.1944 13.484 10.4691 13.516C9.68261 13.551 9.44666 13.5597 7.45712 13.5597C5.46467 13.5597 5.22872 13.551 4.44514 13.516C3.71691 13.484 3.32366 13.3616 3.0615 13.2597C2.71486 13.1257 2.46435 12.9626 2.20509 12.7033C1.94293 12.4412 1.78272 12.1936 1.64872 11.8469C1.54677 11.5848 1.42443 11.1886 1.39238 10.4633C1.35743 9.67678 1.34869 9.44083 1.34869 7.45129C1.34869 5.45884 1.35743 5.2229 1.39238 4.43932C1.42443 3.71108 1.54677 3.31784 1.64872 3.05567C1.78272 2.70903 1.94584 2.45852 2.20509 2.19927C2.46726 1.9371 2.71486 1.77689 3.0615 1.6429C3.32366 1.54094 3.71982 1.4186 4.44514 1.38656C5.22872 1.3516 5.46467 1.34286 7.45712 1.34286ZM7.45712 0C5.43263 0 5.1792 0.00873881 4.38397 0.0436941C3.59165 0.0786493 3.04693 0.206819 2.57504 0.390334C2.08275 0.582587 1.6662 0.836013 1.25256 1.25256C0.836013 1.6662 0.582588 2.08275 0.390334 2.57212C0.206819 3.04693 0.0786493 3.58874 0.0436941 4.38106C0.00873881 5.1792 0 5.43263 0 7.45712C0 9.48161 0.00873881 9.73504 0.0436941 10.5303C0.0786493 11.3226 0.206819 11.8673 0.390334 12.3392C0.582588 12.8315 0.836013 13.248 1.25256 13.6617C1.6662 14.0753 2.08275 14.3317 2.57212 14.521C3.04693 14.7045 3.58874 14.8327 4.38106 14.8676C5.17629 14.9026 5.42972 14.9113 7.45421 14.9113C9.4787 14.9113 9.73213 14.9026 10.5274 14.8676C11.3197 14.8327 11.8644 14.7045 12.3363 14.521C12.8257 14.3317 13.2422 14.0753 13.6559 13.6617C14.0695 13.248 14.3258 12.8315 14.5152 12.3421C14.6987 11.8673 14.8269 11.3255 14.8618 10.5332C14.8968 9.73795 14.9055 9.48452 14.9055 7.46003C14.9055 5.43554 14.8968 5.18212 14.8618 4.38688C14.8269 3.59456 14.6987 3.04985 14.5152 2.57795C14.3317 2.08275 14.0782 1.6662 13.6617 1.25256C13.248 0.838926 12.8315 0.582587 12.3421 0.393247C11.8673 0.209731 11.3255 0.0815623 10.5332 0.046607C9.73504 0.00873882 9.48161 0 7.45712 0Z" fill="#DAF33F"/><path d="M7.45551 3.62695C5.34072 3.62695 3.625 5.34267 3.625 7.45747C3.625 9.57226 5.34072 11.288 7.45551 11.288C9.5703 11.288 11.286 9.57226 11.286 7.45747C11.286 5.34267 9.5703 3.62695 7.45551 3.62695ZM7.45551 9.9422C6.08352 9.9422 4.97078 8.82946 4.97078 7.45747C4.97078 6.08547 6.08352 4.97273 7.45551 4.97273C8.82751 4.97273 9.94025 6.08547 9.94025 7.45747C9.94025 8.82946 8.82751 9.9422 7.45551 9.9422Z" fill="#DAF33F"/><path d="M12.3315 3.47435C12.3315 3.96955 11.9295 4.36862 11.4372 4.36862C10.942 4.36862 10.543 3.96664 10.543 3.47435C10.543 2.97915 10.945 2.58008 11.4372 2.58008C11.9295 2.58008 12.3315 2.98206 12.3315 3.47435Z" fill="#DAF33F"/></svg></a>
+</div>
+
+<img id="figov" alt="" src="img/figma-overlay.jpg">
+<div id="stats"></div>
+<div id="kbd">H — tweak panel</div>
+<div id="panel" class="hidden"></div>
+<div id="videos" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
+
+<script type="application/octet-stream" id="vid-0" data-name="Chicago — iPhone 15 Pro cinematic" data-src="videos/chicago.mp4"></script>
+<script type="application/octet-stream" id="vid-1" data-name="Zero — Kalakar" data-src="videos/zero.mp4"></script>
+<script type="application/octet-stream" id="vid-2" data-name="Caffeine — Gawx" data-src="videos/caffeine.mp4"></script>
+
+
+<script>
+"use strict";
+/* =========================================================================
+   PARAMETERS
+   ========================================================================= */
+const EASES = {
+  refA: [0.42, 0.18, 0.20, 1.00], refB: [0.40, 0.14, 0.28, 1.00], expoOut: [0.16, 1, 0.3, 1], quintInOut: [0.83, 0, 0.17, 1], linear: [0, 0, 1, 1],
+};
+const DEFAULTS = {
+  // layout — Figma frame 146:98 at 1440×900: card 780×545 (54.17% of width), gap 17, centred
+  cardW: 54.17, cardRatio: 1.4310, cardMaxH: 62, gap: 17, frameW: 100, radius: 0, dprCap: 2,
+  // motion
+  mode: 'constant', dir: -1, speed: 34, scrollGain: 1.6, scrollSmooth: 0.18, velSmooth: 0.35,
+  stepDur: 1.35, hold: 1.8, autoAdvance: true, ease: 'refB', bez: [0.40, 0.14, 0.28, 1.00], wheelStep: 60, maxQueue: 2, chainDur: 0.75,
+  // cursor (the carousel drifts toward the pointer, like the reference)
+  hoverPan: 150, hoverPanY: 14, hoverCurve: 0.35, hoverSmooth: 0.55,
+  // curve (concave — bends toward the viewer)
+  vCurve: 0.36, vPow: 2.0, magnify: 0.22,
+  // focus / sides
+  focusA: 0.86, focusB: 1.45, blur: 1.0, blurMaxLod: 5.2, sideDark: 0.35, grain: 0.10, edgeFade: 0.22, haze: 0.35,
+  // speed breathing
+  velScale: 0.05, velScaleRef: 1800, velScaleSmooth: 0.15,
+  // reveal
+  revealOn: true, revLineDur: 1.0, revOpenDur: 1.2, revSliver: 0.012, revDelay: 0.25, revSoft: 18,
+  flareColor: '#38b6ff', flareColor2: '#2147ff',
+  // text
+  textMode: 'letters', textDur: 0.65, textStagger: 0.014, textIntroGap: 0.06,
+  // debug
+  freeze: false, grid: false, showStats: false, overlay: false, overlayOpacity: 0.5, overlayMode: 'difference', flat: false,
+};
+const PRESETS = {
+  'Default': {},
+  'Deeper curve': { vCurve: 0.55, magnify: 0.35, blurMaxLod: 5.8, sideDark: 0.45 },
+  'Subtle': { vCurve: 0.2, magnify: 0.12, blur: 0.8, grain: 0.06 },
+  'Scroll only': { mode: 'scroll' },
+  'Segmented': { mode: 'segmented' },
+  'Flat (layout check)': { flat: true },
+};
+const LS_KEY = 'tsyalo-proto-v3c';
+let P = structuredClone(DEFAULTS);
+try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s) { delete s.freeze; P = Object.assign(structuredClone(DEFAULTS), s); } } catch (e) {}
+// freeze is a debug toggle (Space): never saved, or one stray Space press freezes the carousel — scroll included — on every reload
+const NOSAVE = ['freeze'];
+const save = () => { try { const o = Object.assign({}, P); NOSAVE.forEach(k => delete o[k]); localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch (e) {} };
+// test hook: ?flat / ?noreveal / ?freeze for layout overlay checks
+const QS = new URLSearchParams(location.search);
+if (QS.has('flat')) P.flat = true;
+if (QS.has('noreveal')) P.revealOn = false;
+if (QS.has('freeze')) P.freeze = true;
+
+/* =========================================================================
+   VIDEOS (slot 0 left, 1 centre, 2 right — as in the Figma frame)
+   ========================================================================= */
+const NV = 3;
+const videos = [], vidMeta = [];
+function b64ToBlobURL(b64) {
+  const bin = atob(b64.trim()); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([u8], { type: 'video/mp4' }));
+}
+for (let i = 0; i < NV; i++) {
+  const v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  const tag = document.getElementById('vid-' + i);
+  vidMeta[i] = { name: tag ? tag.dataset.name : 'slot ' + i, aspect: 1.43, w: 960, dirty: true, ready: false };
+  if (tag) v.src = tag.dataset.src;   // served from /videos — same origin, so WebGL can read the frames
+  v.addEventListener('loadedmetadata', () => { vidMeta[i].aspect = v.videoWidth / v.videoHeight; vidMeta[i].w = v.videoWidth; });
+  document.getElementById('videos').appendChild(v);
+  videos.push(v);
+  if ('requestVideoFrameCallback' in v) { const cb = () => { vidMeta[i].dirty = true; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+  else vidMeta[i].alwaysDirty = true;
+  v.play().catch(() => {});
+}
+addEventListener('pointerdown', () => videos.forEach(v => v.play().catch(() => {})), { once: true });
+
+/* =========================================================================
+   WEBGL
+   ========================================================================= */
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (!gl) { document.body.innerHTML = '<p style="padding:20px;color:#daf33f">WebGL2 not available.</p>'; throw new Error('no webgl2'); }
+const MAXC = 256;
+
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+
+const FS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform float uDpr, uFrameC, uHw, uCY, uHalfH, uCardHW;
+uniform float uMag, uVC, uVPow, uCenter, uPanY;
+uniform float uFocusA, uFocusB, uBlur, uBlurMaxLod, uTexel, uSideDark, uGrain, uTime, uEdgeFade, uRadius;
+uniform float uRevW, uRevH, uRevFeather, uHaze;
+uniform vec3 uFlareCol, uFlareCol2, uBg;
+uniform int uCount, uDebug;
+uniform sampler2D uCards, uV0, uV1, uV2;
+uniform vec4 uVid[3];   // aspect, ready
+uniform float uR;
+out vec4 o;
+
+vec3 vid(int i, vec2 uv, float lod){
+  if (i == 0) return textureLod(uV0, uv, lod).rgb;
+  if (i == 1) return textureLod(uV1, uv, lod).rgb;
+  return textureLod(uV2, uv, lod).rgb;
+}
+float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+
+// premultiplied colour of the strip at a source point (cards sorted by left edge)
+vec4 stripAt(float xs, float ys, float lod, float aax, float aay, float hMask){
+  int lo = 0, hi = uCount;
+  for (int it = 0; it < 9; it++) {
+    if (lo >= hi) break;
+    int mid = (lo + hi) / 2;
+    if (texelFetch(uCards, ivec2(mid, 0), 0).y < xs - aax) lo = mid + 1; else hi = mid;
+  }
+  if (lo >= uCount) return vec4(0.);
+  vec4 A = texelFetch(uCards, ivec2(lo, 0), 0);   // left, right, halfH, vid
+  float hH = A.z * hMask;
+  if (xs < A.x - aax || xs > A.y + aax || abs(ys) > hH + aay) return vec4(0.);
+  float cx = clamp((min(xs - A.x, A.y - xs)) / aax + 0.5, 0., 1.);
+  float cy = clamp((hH - abs(ys)) / aay + 0.5, 0., 1.);
+  float cov = cx * cy;
+  if (cov <= 0.) return vec4(0.);
+  int vi = int(A.w + 0.5);
+  float fu = clamp((xs - A.x) / max(A.y - A.x, 1e-3), 0., 1.);
+  float fv = clamp(0.5 + ys / (2. * A.z), 0., 1.);
+  vec4 vd = uVid[vi];
+  vec2 tuv;
+  if (vd.x < uR) { float s = vd.x / uR; tuv = vec2(fu, 0.5 - s * 0.5 + fv * s); }
+  else           { float s = uR / vd.x; tuv = vec2(0.5 - s * 0.5 + fu * s, fv); }
+  vec3 c = (uDebug & 2) != 0 ? vec3(0.5) : vd.y > 0.5 ? vid(vi, tuv, lod) : vec3(0.06);
+  return vec4(c * cov, cov);
+}
+
+vec3 shadePx(vec2 p){
+  float xo = p.x - uFrameC, yo = p.y - uCY - uPanY, ax = abs(xo);
+  vec3 col = uBg;
+  if (ax > uHw) return col;
+  // concave panorama (the strip bends toward the viewer): taller and magnified toward the sides
+  float xn = clamp((xo - uCenter) / uHw, -1.5, 1.5);
+  float k = pow(abs(xn), uVPow);
+  float sy = 1. + uVC * k;
+  float xs = uCenter + (xo - uCenter) / (1. + uMag * k);
+  float ys = yo / sy;
+  // focus: sharp centre card, heavy grainy blur on the sides
+  float t = smoothstep(uFocusA, uFocusB, ax);
+  float lod = uBlur * uBlurMaxLod * t;
+  float bpx = exp2(lod) * uTexel;
+  float aax = 0.7 + bpx * 1.1, aay = (0.7 + bpx * 1.1) / sy;
+  // reveal: width spreads from the centre, height opens through a soft mask
+  float revMask = smoothstep(uRevW * uHw + 60., uRevW * uHw - 60., ax);
+  float hm = uRevH;
+  aay += uRevFeather;
+  vec4 c;
+  if (lod > 0.08) {
+    float r = bpx * 0.6;
+    c = 0.25 * (stripAt(xs + r, ys + r * .5, lod, aax, aay, hm) + stripAt(xs - r, ys - r * .5, lod, aax, aay, hm)
+              + stripAt(xs + r * .5, ys - r, lod, aax, aay, hm) + stripAt(xs - r * .5, ys + r, lod, aax, aay, hm));
+  } else c = stripAt(xs, ys, 0., aax, aay, hm);
+  c.rgb *= 1. - uSideDark * t;
+  // grain lives in the blurred sides
+  c.rgb += (hash(p * uDpr + fract(uTime * 7.31) * 113.) - 0.5) * uGrain * t * c.a;
+  float edge = smoothstep(uHw, uHw * (1. - uEdgeFade), ax);
+  c *= edge * revMask * step(1e-4, uRevH);
+  col = col * (1. - c.a) + max(c.rgb, 0.);
+  // soft anamorphic haze where the strip melts into the blur (stable, no lines)
+  if (uHaze > 0.) {
+    float band = exp(-pow(yo / (uHalfH * 0.55), 2.));
+    float side = smoothstep(uFocusA * 0.9, uFocusB, ax) * smoothstep(uHw * 1.05, uHw * 0.55, ax);
+    col += uFlareCol2 * uHaze * 0.22 * band * side * edge * uRevH;
+  }
+  if ((uDebug & 1) != 0) {
+    float gx = abs(fract(xs / 50. + 0.5) - 0.5) * 50., gy = abs(fract(ys / 50. + 0.5) - 0.5) * 50.;
+    col = mix(col, vec3(1.), max(step(gx, 1.), step(gy, 1.)) * 0.35);
+  }
+  return col;
+}
+
+void main(){
+  vec2 base = gl_FragCoord.xy / uDpr;
+  o = vec4(shadePx(base), 1.);
+}`;
+
+function sh(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); throw new Error(gl.getShaderInfoLog(s)); }
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = {};
+for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(prog, i); const nm = a.name.replace('[0]', ''); U[nm] = gl.getUniformLocation(prog, a.name); }
+
+// textures: 0 cards, 1-3 videos (mipmapped for blur), 4 flare line
+function mkTex(unit, minF) {
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, minF); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, minF === gl.NEAREST ? gl.NEAREST : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+const ctex = mkTex(0, gl.NEAREST);
+const cdata = new Float32Array(MAXC * 4);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, MAXC, 1, 0, gl.RGBA, gl.FLOAT, cdata);
+gl.uniform1i(U.uCards, 0);
+const vtex = [];
+for (let i = 0; i < NV; i++) {
+  const t = mkTex(1 + i, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([16, 16, 16, 255]));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1i(U['uV' + i], 1 + i);
+  vtex.push(t);
+}
+function uploadVideos() {
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (let i = 0; i < NV; i++) {
+    const v = videos[i], m = vidMeta[i];
+    if (v.readyState < 2 || !(m.dirty || m.alwaysDirty)) continue;
+    gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, vtex[i]);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); gl.generateMipmap(gl.TEXTURE_2D); m.ready = true; } catch (e) {}
+    m.dirty = false;
+  }
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+}
+
+/* =========================================================================
+   MATH
+   ========================================================================= */
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = t => ((ax * t + bx) * t + cx) * t, sy = t => ((ay * t + by) * t + cy) * t, dx = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { const e = sx(t) - x, d = dx(t); if (Math.abs(e) < 1e-6 || Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (t < 0 || t > 1 || Math.abs(sx(t) - x) > 1e-4) { let lo = 0, hi = 1; t = x; for (let i = 0; i < 30; i++) { if (sx(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; } }
+    return sy(t);
+  };
+}
+let easeFn = bezier(...P.bez);
+const easeLine = bezier(0.16, 1, 0.3, 1), easeOpen = bezier(0.76, 0, 0.24, 1);
+const wrapC = (x, L) => ((x + L / 2) % L + L) % L - L / 2;
+const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+/* =========================================================================
+   STATE / INPUT
+   ========================================================================= */
+let W = 0, Hh = 0, dpr = 1, offset = 0, prevOffset = 0, vel = 0, measVel = 0, boost = 0, sbSm = 0, vsNow = 1, nowMs = 0, restSince = 0;
+let G = {}, cards = [], tw = null, wheelAcc = 0, scrollTarget = 0, scrollPos = 0;
+const REV = { t0: -1, done: false, textFired: false };
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, P.dprCap); W = innerWidth; Hh = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+}
+addEventListener('resize', resize);
+
+function twPos(t) {
+  const T = tw, u = Math.min(1, Math.max(0, (t - T.t0) / (T.dur * 1000)));
+  if (T.kind === 'bez') return T.p0 + (T.p1 - T.p0) * easeFn(u);
+  const D = T.dur, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * T.p0 + (u3 - 2 * u2 + u) * D * T.v0 + (-2 * u3 + 3 * u2) * T.p1;
+}
+function step(n) {
+  const p = G.pitch || 100, live = tw && nowMs < tw.t0 + tw.dur * 1000;
+  const base = live ? tw.p1 : offset;
+  let target = Math.round(base / p) * p + n * p * P.dir;
+  const maxD = (P.maxQueue + 1) * p;
+  if (Math.abs(target - offset) > maxD) target = Math.round((offset + Math.sign(target - offset) * maxD) / p) * p;
+  const v0 = live ? (twPos(nowMs + 2) - twPos(nowMs - 2)) / 0.004 : measVel;
+  tw = live || Math.abs(v0) > 5 ? { p0: offset, p1: target, v0, t0: nowMs, dur: P.stepDur * (live ? P.chainDur : 1), kind: 'herm' }
+                               : { p0: offset, p1: target, v0: 0, t0: nowMs, dur: P.stepDur, kind: 'bez' };
+}
+function onWheelDelta(d) {
+  if (!REV.done && P.revealOn) return;
+  if (P.mode === 'segmented') { wheelAcc += d; while (Math.abs(wheelAcc) >= P.wheelStep) { const s = Math.sign(wheelAcc); wheelAcc -= s * P.wheelStep; step(s); } }
+  else scrollTarget += d * P.scrollGain * P.dir;   // scrolling moves the carousel directly; it glides to the target
+}
+addEventListener('wheel', e => {
+  if (e.target.closest && e.target.closest('#panel')) return;
+  e.preventDefault();
+  onWheelDelta((e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Hh : 1) * (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX));
+}, { passive: false });
+let touchY = null, touchX = null;
+addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+// whichever axis the finger moves more on drives it: a sideways swipe used to do nothing
+addEventListener('touchmove', e => { if (touchY == null) return; const x = e.touches[0].clientX, y = e.touches[0].clientY; const dx = touchX - x, dy = touchY - y; onWheelDelta((Math.abs(dx) > Math.abs(dy) ? dx : dy) * 1.5); touchX = x; touchY = y; }, { passive: true });
+addEventListener('touchend', () => { touchX = touchY = null; });
+
+/* =========================================================================
+   LAYOUT
+   ========================================================================= */
+let panX = 0, panY = 0, mouse = null;
+addEventListener('pointermove', e => { mouse = (e.target.closest && e.target.closest('#panel')) ? null : { x: e.clientX / W * 2 - 1, y: e.clientY / Hh * 2 - 1 }; });
+document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+function layout() {
+  // size from width (exact Figma at 1440×900), capped by height for short/wide windows
+  let Wc = P.cardW / 100 * W, H = Wc / P.cardRatio;
+  const maxH = P.cardMaxH / 100 * Hh;
+  if (H > maxH) { H = maxH; Wc = H * P.cardRatio; }
+  const pitch = Wc + P.gap, Hw = P.frameW / 100 * W / 2;
+  const reach = Hw * 1.6 + pitch;
+  const N = NV * Math.max(2, Math.ceil((2 * reach + 2 * pitch) / (NV * pitch)));
+  const L = N * pitch;
+  Object.assign(G, { H, Wc, pitch, Hw, L, N, halfH: H / 2 });
+  cards = [];
+  for (let k = 0; k < N; k++) {
+    const b = wrapC((k - 1) * pitch + offset + panX, L);   // instance 1 sits in the centre at rest
+    if (Math.abs(b) > reach + Wc) continue;
+    const hw = Wc / 2 * vsNow;
+    cards.push({ left: b - hw, right: b + hw, halfH: H / 2 * vsNow, vid: ((k % NV) + NV) % NV });
+  }
+  cards.sort((a, b) => a.left - b.left);
+}
+
+/* =========================================================================
+   FRAME
+   ========================================================================= */
+const statsEl = document.getElementById('stats');
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0;
+function motion(dt) {
+  const moving = REV.done || !P.revealOn;
+  if (!moving) { vel = 0; return; }
+  // freeze stops the auto-drift only; the user's scroll still glides (it used to be swallowed, then lurch on unfreeze)
+  if (P.freeze) { vel = 0; const st = (scrollTarget - scrollPos) * (1 - Math.exp(-dt / Math.max(0.01, P.scrollSmooth))); scrollPos += st; offset += st; return; }
+  if (tw) { offset = twPos(nowMs); if (nowMs >= tw.t0 + tw.dur * 1000) { offset = tw.p1; tw = null; restSince = nowMs; } return; }
+  if (P.mode === 'segmented') {
+    wheelAcc *= Math.exp(-3 * dt);
+    if (P.autoAdvance && nowMs - restSince >= P.hold * 1000) step(1);
+    return;
+  }
+  const base = P.mode === 'scroll' ? 0 : P.speed;
+  vel += (P.dir * base - vel) * (1 - Math.exp(-dt / Math.max(0.01, P.velSmooth)));
+  offset += vel * dt;
+  const st = (scrollTarget - scrollPos) * (1 - Math.exp(-dt / Math.max(0.01, P.scrollSmooth)));
+  scrollPos += st; offset += st;
+}
+function revealState(now) {
+  if (!P.revealOn) return { w: 1, h: 1, f: 0 };
+  if (REV.t0 < 0) return { w: 0, h: 0, f: 0 };
+  const t = (now - REV.t0) / 1000 - P.revDelay;
+  if (t <= 0) return { w: 0, h: 0, f: 0 };
+  const lw = Math.min(1, t / P.revLineDur);
+  const oh = Math.min(1, Math.max(0, (t - P.revLineDur * 0.82) / P.revOpenDur));
+  if (oh > 0 && !REV.textFired) { REV.textFired = true; revealPage(); }
+  if (oh >= 1 && !REV.done) { REV.done = true; restSince = now; }
+  const s = P.revSliver;
+  return { w: easeLine(lw), h: s + (1 - s) * easeOpen(oh), f: 1.5 + P.revSoft * Math.sin(Math.PI * oh) };
+}
+
+function frame(now) {
+  nowMs = now;
+  const rawDt = (now - last) / 1000; last = now;
+  const dt = Math.min(0.05, rawDt);
+  fpsAcc += rawDt; fpsN++; if (fpsAcc > 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
+
+  prevOffset = offset;
+  motion(dt);
+  const mv = dt > 0 ? (offset - prevOffset) / dt : 0;
+  measVel += (mv - measVel) * 0.5;
+    const vsT = 1 - P.velScale * Math.min(1, Math.abs(measVel) / Math.max(1, P.velScaleRef));
+  vsNow += (vsT - vsNow) * (1 - Math.exp(-dt / Math.max(0.01, P.velScaleSmooth)));
+  layout();
+  const R = revealState(now);
+
+  cdata.fill(0);
+  for (let i = 0; i < cards.length && i < MAXC; i++) {
+    const c = cards[i], a = i * 4;
+    cdata[a] = c.left; cdata[a + 1] = c.right; cdata[a + 2] = c.halfH; cdata[a + 3] = c.vid;
+  }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ctex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MAXC, 1, gl.RGBA, gl.FLOAT, cdata);
+  uploadVideos();
+
+  const ps = 1 - Math.exp(-dt / Math.max(0.01, P.hoverSmooth));
+  const live = REV.done || !P.revealOn;
+  panX += ((live && mouse ? -mouse.x * P.hoverPan : 0) - panX) * ps;
+  panY += ((live && mouse ? mouse.y * P.hoverPanY : 0) - panY) * ps;
+  const flat = P.flat;
+  gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uFrameC, W / 2); gl.uniform1f(U.uHw, G.Hw); gl.uniform1f(U.uCY, Hh / 2); gl.uniform1f(U.uHalfH, G.halfH);
+  gl.uniform1f(U.uCardHW, G.Wc / 2);
+  gl.uniform1f(U.uMag, flat ? 0 : P.magnify); gl.uniform1f(U.uVC, flat ? 0 : P.vCurve); gl.uniform1f(U.uVPow, P.vPow);
+  gl.uniform1f(U.uCenter, panX * P.hoverCurve); gl.uniform1f(U.uPanY, -panY);
+  gl.uniform1f(U.uFocusA, G.Wc / 2 * P.focusA); gl.uniform1f(U.uFocusB, G.Wc / 2 * P.focusB);
+  gl.uniform1f(U.uBlur, flat ? 0 : P.blur); gl.uniform1f(U.uBlurMaxLod, P.blurMaxLod); gl.uniform1f(U.uTexel, G.Wc / 960);
+  gl.uniform1f(U.uSideDark, flat ? 0 : P.sideDark); gl.uniform1f(U.uGrain, flat ? 0 : P.grain); gl.uniform1f(U.uTime, now / 1000);
+  gl.uniform1f(U.uEdgeFade, flat ? 0.0001 : P.edgeFade); gl.uniform1f(U.uRadius, P.radius); gl.uniform1f(U.uHaze, flat ? 0 : P.haze);
+  gl.uniform1f(U.uRevW, R.w); gl.uniform1f(U.uRevH, R.h); gl.uniform1f(U.uRevFeather, R.f);
+  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, hexRGB('#121212'));
+  gl.uniform1i(U.uCount, Math.min(cards.length, MAXC)); gl.uniform1i(U.uDebug, (P.grid ? 1 : 0) | (QS.has('solid') ? 2 : 0));
+  gl.uniform1f(U.uR, P.cardRatio);
+  const vd = new Float32Array(12); for (let i = 0; i < NV; i++) vd.set([vidMeta[i].aspect, vidMeta[i].ready ? 1 : 0, 0, 0], i * 4);
+  gl.uniform4fv(U.uVid, vd);
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  if (P.showStats) statsEl.textContent = `${fps.toFixed(0)} fps · dpr ${dpr.toFixed(2)} · ${P.mode} · speed ${measVel.toFixed(0)} px/s · cards ${cards.length}\ncard ${G.Wc.toFixed(1)}×${G.H.toFixed(1)} · pan ${panX.toFixed(0)}`;
+  else statsEl.textContent = '';
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================================
+   TEXT ROLL
+   ========================================================================= */
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function splitRoll(el) {
+  const src = el.dataset.src ?? (el.dataset.src = el.textContent);
+  el.innerHTML = ''; el.setAttribute('aria-label', src.trim());
+  let i = 0;
+  for (const tok of src.split(/(\s+)/)) {
+    if (!tok) continue;
+    if (/^\s+$/.test(tok)) { const s = document.createElement('span'); s.className = 'sp'; s.textContent = tok; el.appendChild(s); continue; }
+    const w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+    for (const ch of (P.textMode === 'letters' ? [...tok] : [tok])) {
+      const u = document.createElement('span'); u.className = 'u'; u.style.setProperty('--i', i++);
+      u.innerHTML = `<span>${esc(ch)}</span><span>${esc(ch)}</span>`;
+      w.appendChild(u);
+    }
+    el.appendChild(w);
+  }
+}
+function setupRollText() {
+  document.documentElement.style.setProperty('--st', P.textStagger + 's');
+  document.documentElement.style.setProperty('--rd', P.textDur + 's');
+  document.querySelectorAll('[data-roll]').forEach(splitRoll);
+}
+let revealTimer = 0;
+function revealPage() {
+  const els = [...document.querySelectorAll('[data-roll]:not([data-menu])')];
+  els.forEach((el, k) => el.style.setProperty('--base', (k * P.textIntroGap).toFixed(3) + 's'));
+  document.body.classList.add('revealed');
+  void document.body.offsetWidth;
+  document.body.classList.remove('pre');
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(() => els.forEach(el => el.style.setProperty('--base', '0s')), (els.length * P.textIntroGap + P.textDur + 0.8) * 1000);
+}
+function replayIntro() {
+  document.body.classList.add('pre'); document.body.classList.remove('revealed');
+  REV.t0 = -1; REV.done = false; REV.textFired = false; tw = null; boost = 0; vel = 0; offset = 0; scrollTarget = scrollPos = 0;
+  setTimeout(() => { REV.t0 = performance.now(); if (!P.revealOn) revealPage(); }, 300);
+}
+
+/* =========================================================================
+   PANEL
+   ========================================================================= */
+const SCHEMA = [
+  ['Motion', [
+    ['mode', 'Mode (M)', [['constant', 'constant drift'], ['scroll', 'scroll only'], ['segmented', 'segmented steps']]],
+    ['dir', 'Direction', [[-1, 'moves left'], [1, 'moves right']]],
+    ['speed', 'Drift speed px/s', 0, 300, 1, 'Constant mode idle speed.'],
+    ['scrollGain', 'Scroll distance ×', 0, 6, 0.05, 'Carousel px moved per scrolled px (constant & scroll modes).'],
+    ['scrollSmooth', 'Scroll glide s', 0.03, 1, 0.01, 'How long the carousel glides to catch up with your scroll. Higher = silkier.'],
+    ['velSmooth', 'Drift smoothing s', 0.02, 1.5, 0.01, 'How gently the idle drift eases in.'],
+    ['_sub', 'Cursor'],
+    ['hoverPan', 'Pan toward cursor px', 0, 600, 1, 'How far the carousel drifts toward the pointer.'],
+    ['hoverPanY', 'Vertical pan px', 0, 80, 1, ''],
+    ['hoverCurve', 'Curve follows cursor', 0, 1, 0.01, 'How much the centre of the curve travels with the pan.'],
+    ['hoverSmooth', 'Cursor smoothing s', 0.05, 2, 0.01, 'Higher = lazier, more fluid follow.'],
+    ['_sub', 'Segmented'],
+    ['ease', 'Easing', [['refA', 'Ref A'], ['refB', 'Ref B'], ['expoOut', 'expo out'], ['quintInOut', 'quint in-out'], ['linear', 'linear'], ['custom', 'custom']]],
+    ['_ease'],
+    ['stepDur', 'Step duration s', 0.2, 3, 0.01, ''], ['hold', 'Hold s', 0, 5, 0.05, ''], ['autoAdvance', 'Auto-advance', 'bool'],
+    ['wheelStep', 'Scroll px per step', 10, 400, 1, ''], ['maxQueue', 'Max queued steps', 0, 6, 1, ''],
+  ]],
+  ['Curve (toward viewer)', [
+    ['vCurve', 'Curve height', 0, 1.2, 0.005, 'How much taller the strip gets toward the sides.'],
+    ['vPow', 'Curve shape', 1, 4, 0.05, '2 = round arc, higher = flatter middle with steeper sides.'],
+    ['magnify', 'Side magnify', 0, 1, 0.005, 'Sides come closer / larger, like the inside of a cylinder.'],
+  ]],
+  ['Focus & side blur', [
+    ['focusA', 'Sharp until', 0.3, 1.5, 0.005, '× half the centre card. Blur starts here.'],
+    ['focusB', 'Full blur at', 0.6, 3, 0.005, '× half the centre card.'],
+    ['blur', 'Blur amount', 0, 1.5, 0.01, ''],
+    ['blurMaxLod', 'Blur strength', 1, 7, 0.1, ''],
+    ['sideDark', 'Side darkening', 0, 1, 0.01, ''],
+    ['grain', 'Grain', 0, 0.5, 0.005, 'Film grain in the blurred sides.'],
+    ['edgeFade', 'Edge fade', 0, 0.8, 0.005, 'Fade to black toward the screen edges (fraction of half-width).'],
+    ['haze', 'Anamorphic haze', 0, 2, 0.01, 'Soft, steady blue haze where the strip melts into the blur.'],
+  ]],
+  ['Speed breathing', [
+    ['velScale', 'Shrink at speed', 0, 0.3, 0.005, ''], ['velScaleRef', 'Full-shrink speed', 200, 6000, 50, ''], ['velScaleSmooth', 'Response s', 0.02, 1, 0.01, ''],
+  ]],
+  ['Reveal & text', [
+    ['_replay'],
+    ['revealOn', 'Reveal on load', 'bool'],
+    ['revDelay', 'Start delay s', 0, 2, 0.05, ''],
+    ['revLineDur', 'Horizontal spread s', 0.2, 3, 0.05, 'A thin strip of the videos spreads out from the centre.'],
+    ['revOpenDur', 'Mask open s', 0.2, 3, 0.05, ''],
+    ['revSliver', 'Strip height', 0, 0.1, 0.001, 'Height of the strip during the spread (fraction of the card).'],
+    ['revSoft', 'Mask softness px', 0, 80, 1, 'Feathered top/bottom edge while the mask opens.'],
+    ['flareColor2', 'Haze colour', 'color'],
+    ['textMode', 'Text roll', [['letters', 'per letter'], ['words', 'whole word']]],
+    ['textDur', 'Roll duration s', 0.2, 1.5, 0.01, ''], ['textStagger', 'Letter stagger s', 0, 0.06, 0.001, ''], ['textIntroGap', 'Block stagger s', 0, 0.3, 0.005, ''],
+  ]],
+  ['Layout & debug', [
+    ['cardW', 'Card width % vw', 20, 90, 0.01, 'Figma: 780 / 1440 = 54.17%'],
+    ['cardRatio', 'Card ratio W:H', 0.4, 3, 0.001, 'Figma: 780 / 545 = 1.431'],
+    ['cardMaxH', 'Max card height % vh', 30, 95, 0.5, 'Short windows shrink the card so only one neighbour shows per side.'],
+    ['gap', 'Gap px', 0, 80, 1, 'Figma: 17'],
+    ['dprCap', 'Max pixel ratio', 1, 3, 0.25, ''],
+    ['overlay', 'Figma overlay (O)', 'bool', 'Frame 146:98 at 1440×900 on top for checking.'],
+    ['overlayOpacity', 'Overlay opacity', 0, 1, 0.01, ''],
+    ['overlayMode', 'Overlay mode', [['difference', 'difference'], ['normal', 'normal']]],
+    ['flat', 'Flat (F)', 'bool'], ['grid', 'Source grid (D)', 'bool'], ['freeze', 'Freeze (Space)', 'bool'], ['showStats', 'Stats', 'bool'],
+  ]],
+];
+const panel = document.getElementById('panel');
+const fmt = (v, s) => (+v).toFixed(s >= 1 ? 0 : s >= 0.1 ? 1 : s >= 0.01 ? 2 : 3);
+const getP = k => k.startsWith('bez') ? P.bez[+k[3]] : P[k];
+function onChange(key) {
+  if (key === 'dprCap') resize();
+  if (key === 'ease' && EASES[P.ease]) { P.bez = EASES[P.ease].slice(); }
+  if (key === 'ease') { easeFn = bezier(...P.bez); drawEase(); }
+  if (key === 'mode') { tw = null; restSince = nowMs; }
+  if (key === 'textMode' || key === 'textDur' || key === 'textStagger') setupRollText();
+  applyOverlay();
+  save();
+}
+function applyOverlay() {
+  const o = document.getElementById('figov');
+  o.style.display = P.overlay ? 'block' : 'none'; o.style.opacity = P.overlayOpacity; o.style.mixBlendMode = P.overlayMode;
+}
+function drawEase() {
+  const c = document.getElementById('easeCv'); if (!c) return;
+  const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2;
+  const x = c.getContext('2d'), w = c.width, h = c.height, pad = 8, f = bezier(...P.bez);
+  x.clearRect(0, 0, w, h); x.lineWidth = 2; x.strokeStyle = '#daf33f'; x.beginPath();
+  for (let i = 0; i <= 100; i++) { const t = i / 100, px = pad + (w - 2 * pad) * t, py = h - pad - (h - 2 * pad) * f(t); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+}
+function buildPanel() {
+  const open = new Set([...panel.querySelectorAll('details[open]')].map(d => d.dataset.k));
+  const first = !panel.childElementCount, scroll = panel.scrollTop;
+  panel.innerHTML = '<h1><span>TSYALO PROTOTYPE v3</span><span style="color:#777">H to hide</span></h1>';
+  const pb = document.createElement('div'); pb.className = 'btns';
+  for (const name in PRESETS) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { P = Object.assign(structuredClone(DEFAULTS), structuredClone(PRESETS[name])); applyAll(); }; pb.appendChild(b); }
+  panel.appendChild(pb);
+  for (const [title, rows] of SCHEMA) {
+    const det = document.createElement('details'); det.dataset.k = title;
+    det.open = first ? ['Curve (toward viewer)', 'Focus & side blur'].includes(title) : open.has(title);
+    det.innerHTML = `<summary>${title}</summary>`;
+    for (const [key, label, a, b, step, tip] of rows) {
+      if (key === '_sub') { const s = document.createElement('div'); s.className = 'sub'; s.textContent = label; det.appendChild(s); continue; }
+      if (key === '_ease') { const c = document.createElement('canvas'); c.id = 'easeCv'; det.appendChild(c); continue; }
+      if (key === '_replay') { const bx = document.createElement('div'); bx.className = 'btns'; const bt = document.createElement('button'); bt.textContent = '▶ Replay intro'; bt.onclick = replayIntro; bx.appendChild(bt); det.appendChild(bx); continue; }
+      const row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('label'); lab.textContent = label; lab.title = ((a === 'bool' ? b : tip) || '') + '\n(double-click to reset)';
+      lab.ondblclick = () => { P[key] = structuredClone(DEFAULTS[key]); onChange(key); buildPanel(); };
+      row.appendChild(lab);
+      if (a === 'bool') {
+        row.className = 'row chk'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!P[key];
+        cb.onchange = () => { P[key] = cb.checked; onChange(key); }; row.appendChild(cb);
+      } else if (a === 'color') {
+        const ci = document.createElement('input'); ci.type = 'color'; ci.value = P[key]; ci.oninput = () => { P[key] = ci.value; onChange(key); };
+        row.append(ci, document.createElement('span'));
+      } else if (Array.isArray(a)) {
+        const sel = document.createElement('select');
+        for (const [v, t] of a) { const o = document.createElement('option'); o.value = v; o.textContent = t; if (String(getP(key)) === String(v)) o.selected = true; sel.appendChild(o); }
+        sel.onchange = () => { P[key] = a.find(x => String(x[0]) === sel.value)[0]; onChange(key); };
+        row.append(sel, document.createElement('span'));
+      } else {
+        const r = document.createElement('input'); r.type = 'range'; r.min = a; r.max = b; r.step = step; r.value = getP(key);
+        const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(getP(key), step);
+        r.oninput = () => { P[key] = +r.value; val.textContent = fmt(+r.value, step); onChange(key); };
+        row.append(r, val);
+      }
+      det.appendChild(row);
+    }
+    panel.appendChild(det);
+  }
+  const ex = document.createElement('details'); ex.dataset.k = 'Export'; ex.open = open.has('Export');
+  ex.innerHTML = '<summary>Export / import settings</summary>';
+  const ta = document.createElement('textarea'); ta.spellcheck = false;
+  const bx = document.createElement('div'); bx.className = 'btns';
+  const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; bx.appendChild(b); };
+  mk('Copy current', () => { ta.value = JSON.stringify(P); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).catch(() => document.execCommand('copy')); });
+  mk('Apply pasted', () => { try { P = Object.assign(structuredClone(DEFAULTS), JSON.parse(ta.value)); applyAll(); } catch (e) { ta.value = 'Invalid JSON: ' + e.message; } });
+  mk('Reset all', () => { P = structuredClone(DEFAULTS); applyAll(); });
+  ex.append(bx, ta); panel.appendChild(ex);
+  panel.scrollTop = scroll;
+  requestAnimationFrame(drawEase);
+}
+function applyAll() { easeFn = bezier(...P.bez); tw = null; resize(); applyOverlay(); save(); buildPanel(); }
+addEventListener('keydown', e => {
+  if (e.target.matches && e.target.matches('input,textarea,select')) return;
+  const tog = k => { P[k] = !P[k]; onChange(k); buildPanel(); };
+  if (e.key === 'h' || e.key === 'H') panel.classList.toggle('hidden');
+  else if (e.code === 'Space') { e.preventDefault(); tog('freeze'); }
+  else if (e.key === 'f' || e.key === 'F') tog('flat');
+  else if (e.key === 'd' || e.key === 'D') tog('grid');
+  else if (e.key === 'o' || e.key === 'O') tog('overlay');
+  else if (e.key === 'm' || e.key === 'M') { const m = ['constant', 'scroll', 'segmented']; P.mode = m[(m.indexOf(P.mode) + 1) % 3]; onChange('mode'); buildPanel(); }
+});
+
+/* =========================================================================
+   BOOT
+   ========================================================================= */
+/* ---------- menu dropdown ---------- */
+const menuEl = document.getElementById('menu'), menuBtn = menuEl.querySelector('.menu');
+let menuTimer = 0;
+function setMenu(open) {
+  if (open === menuEl.classList.contains('open')) return;
+  clearTimeout(menuTimer);
+  menuBtn.setAttribute('aria-expanded', open);
+  menuEl.querySelectorAll('.dropdown a').forEach(a => a.tabIndex = open ? 0 : -1);
+  if (open) { menuEl.classList.remove('leaving', 'reset'); menuEl.classList.add('open'); return; }
+  menuEl.querySelectorAll('.dropdown a').forEach(a => a.classList.toggle('hov', a.matches(':hover')));
+  menuEl.classList.add('leaving'); menuEl.classList.remove('open');              // items roll up and out
+  menuTimer = setTimeout(() => {                                                   // after the roll has finished, park them below again, invisibly
+    menuEl.classList.add('reset'); menuEl.classList.remove('leaving');
+    menuEl.querySelectorAll('.dropdown a').forEach(a => a.classList.remove('hov'));
+    void menuEl.offsetWidth; menuEl.classList.remove('reset');
+  }, (P.textDur + 0.3 + 10 * P.textStagger) * 1000);
+}
+menuBtn.addEventListener('click', e => { e.preventDefault(); setMenu(!menuEl.classList.contains('open')); });
+menuEl.querySelectorAll('.dropdown a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setMenu(false); }));
+document.addEventListener('click', e => { if (!menuEl.contains(e.target)) setMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+resize(); applyAll(); setupRollText();
+requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
+(async () => {
+  const vidsReady = Promise.all(videos.map(v => v.readyState >= 2 ? 1 : new Promise(r => v.addEventListener('loadeddata', r, { once: true }))));
+  await Promise.race([Promise.all([document.fonts ? document.fonts.ready : 1, vidsReady]), new Promise(r => setTimeout(r, 3000))]);
+  setupRollText();
+  REV.t0 = performance.now();
+  if (!P.revealOn) { REV.done = true; revealPage(); }
+})();
+</script>
 </body>
 </html>

@@ -1,5 +1,8 @@
 {
   "trailingSlash": true,
+  "redirects": [
+    { "source": "/01-carousel/", "destination": "/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)\\.(mp4|woff2|jpg)",
