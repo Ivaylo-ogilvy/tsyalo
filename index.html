@@ -41,23 +41,33 @@
   .ico svg { display:block; overflow:visible; }
   body:not(.revealed) .ico { opacity:0; transform:translateY(60%); }
 
-  .menu-wrap { left:24px; top:24px; }
-  .menu { display:flex; align-items:center; gap:4px; font:inherit; font-weight:500; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
-  .menu .ico { width:5.15px; height:5.15px; }
-  .menu .ico circle { transition:fill .3s; }
-  .menu-wrap.open .menu .ico circle { fill:#DAF33F; }
-  .dropdown { display:flex; flex-direction:column; gap:4px; margin-top:4px; pointer-events:none; }
-  .menu-wrap.open .dropdown { pointer-events:auto; }
-  .dropdown a { width:max-content; }
-  .dropdown .u > span { transform:translateY(105%); }
-  .menu-wrap.open .dropdown .u > span { transform:translateY(0); }
-  .menu-wrap.open .dropdown a:hover .u > span, .menu-wrap.open .dropdown a:focus-visible .u > span { transform:translateY(-100%); }
-  /* exit: the visible copy rolls up and out of the mask; the hidden copy stays parked below */
-  .menu-wrap.leaving .dropdown .u > span:first-child { transform:translateY(-105%); }
-  .menu-wrap.leaving .dropdown .u > span + span { transform:translateY(0); }
-  /* an item that was hovered is showing its second copy — roll that one out too */
-  .menu-wrap.leaving .dropdown a.hov .u > span { transform:translateY(-205%); }
-  .menu-wrap.reset .dropdown .u > span { transition:none !important; }
+  /* nav: framed items (Figma 180:769 / 180:781), Seventeen-style squash swap on hover */
+  .modewrap { left:24px; top:24px; }
+  .topnav { right:24px; top:24px; display:flex; gap:3px; }
+  .navi { position:relative; display:block; font:inherit; color:var(--boxfg,#121212); background:none; border:0; padding:0; cursor:pointer; text-transform:uppercase;
+    clip-path:inset(0 100% 0 0); transition:clip-path .8s cubic-bezier(.7,0,.2,1), color .7s cubic-bezier(.76,0,.24,1); -webkit-tap-highlight-color:transparent; }
+  body.revealed .navi { clip-path:inset(-4px); }
+  body.revealed .topnav .navi:nth-child(1) { transition-delay:.10s, 0s; }
+  body.revealed .topnav .navi:nth-child(2) { transition-delay:.17s, 0s; }
+  body.revealed .topnav .navi:nth-child(3) { transition-delay:.24s, 0s; }
+  .navi-face { display:grid; align-items:center; justify-items:start; height:18px; padding:0 3px; background:var(--boxbg,#daf33f); font-size:14px; line-height:14px; overflow:hidden;
+    transition:background-color .7s cubic-bezier(.76,0,.24,1); }
+  .navi-txt { grid-area:1/1; display:block; white-space:nowrap; transform-origin:0 50%; text-box:trim-both cap alphabetic; transition:transform .45s cubic-bezier(.32,.72,0,1); }
+  .navi-txt.copy { transform-origin:100% 50%; transform:scaleX(0); }
+  .navi:hover .navi-txt, .navi:focus-visible .navi-txt { transform:scaleX(0); transition-delay:.07s; }
+  .navi:hover .navi-txt.copy, .navi:focus-visible .navi-txt.copy { transform:scaleX(1); }
+  .navi:focus-visible { outline:1px dashed currentColor; outline-offset:3px; }
+
+  /* neon mode: the page turns lime, type and frames go dark, the flat logo hands over to the metal one */
+  body { transition:color .7s cubic-bezier(.76,0,.24,1); }
+  body.neon { color:#121212; --boxbg:#121212; --boxfg:#daf33f; }
+  html:has(body.neon) { background:#daf33f; }
+  .socials svg path { fill:currentColor; }
+  body.neon .logo { clip-path:inset(100% 0 0 0); transition-duration:.7s; }
+  .metal-logo { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96); z-index:2; pointer-events:none;
+    opacity:0; filter:blur(10px); transition:opacity .8s cubic-bezier(.16,1,.3,1), filter 1.1s cubic-bezier(.16,1,.3,1), transform 1.1s cubic-bezier(.16,1,.3,1); }
+  .metal-logo.on { opacity:1; filter:blur(0); transform:translate(-50%,-50%); }
+  .metal-logo canvas { display:block; width:100%; height:100%; filter:contrast(1.1); }
   .email { left:calc(14.29% + 18.29px); bottom:24px; }
   .email::after { content:''; position:absolute; left:0; right:0; top:15px; height:1px; background:currentColor;
     transform:scaleX(0); transform-origin:right; transition:transform .35s cubic-bezier(.7,0,.2,1); }
@@ -69,14 +79,10 @@
 
 
   /* desktop (Figma 1440 frame) */
-  .founded { left:calc(85.71% - 10.29px); top:27.03px; }
-  .year { right:calc(2.06% - 1px); top:28.62px; width:48px; height:14px; padding:1px; }
-  .slashes { left:calc(7.145% + 25.5px); bottom:24px; }
+  .slashes { display:none; }
 
   /* tablet — Figma frame 175:215 (768 × 900) */
   @media (max-width:1099px) {
-    .founded { left:auto; right:24px; top:24px; }
-    .year { right:23px; top:43px; }                 /* stacked under the line, right-aligned, 4px gap */
     .slashes { display:none; }
     .email { left:229.5px; }
     .email::after { transform:scaleX(1); }          /* underlined at rest, as in the frame — no hover on touch */
@@ -127,19 +133,11 @@
 <path d="M152.307 0.00488281H140.17H137.698H129.843H129.419C129.118 0.00488281 128.824 0.138591 128.576 0.388566L98.472 30.046C98.2301 30.2893 98.3477 30.8457 98.6405 30.8457H112.493C112.553 30.8457 112.612 30.8191 112.662 30.7693L135.364 8.56883C136.353 7.57225 137.698 8.61285 137.698 10.3751V30.4081C137.698 30.6497 137.831 30.8457 137.995 30.8457H140.17H152.307C152.471 30.8457 152.605 30.6497 152.605 30.4081V0.442548C152.605 0.200877 152.471 0.00488281 152.307 0.00488281Z" fill="#DAF33F"/>
 </svg>
 
-<!-- top-left: ○ МЕНЮ -->
-<div class="t menu-wrap" id="menu">
-  <button type="button" class="menu roll-link" aria-expanded="false" aria-controls="dropdown"><span class="ico"><svg width="5.15" height="5.15" viewBox="0 0 6 6" fill="none"><circle cx="2.5752" cy="2.5752" r="2.0752" stroke="#DAF33F"/></svg></span><span data-roll>МЕНЮ</span></button>
-  <nav class="dropdown" id="dropdown" aria-label="Меню">
-    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.00s">ПРОЕКТИ</span></a>
-    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.05s">КОНТАКТ</span></a>
-    <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.10s">ЗА НАС</span></a>
-  </nav>
-</div>
+<!-- top-left: mode switch -->
+<div class="t modewrap"><button type="button" class="navi" id="modeBtn" aria-pressed="false" aria-label="Смени режима"><span class="navi-face"><span class="navi-txt">//MODE</span><span class="navi-txt copy" aria-hidden="true">//MODE</span></span></button></div>
 
-<!-- top-right -->
-<div class="t founded"><span data-roll>ОСНОВАНО В СОФИЯ</span></div>
-<span class="t ico year"><svg width="46" height="12" viewBox="0 0 46 12" fill="none" style="overflow:visible"><path d="M0 5.77217C0 2.41054 2.31497 0 5.73655 0C9.15813 0 11.4731 2.41054 11.4731 5.77217C11.4731 9.1338 9.15813 11.5623 5.73655 11.5623C2.31497 11.5623 0 9.11586 0 5.77217ZM10.6476 5.77217C10.6476 2.86514 8.67959 0.783581 5.73655 0.783581C2.79351 0.783581 0.825489 2.86514 0.825489 5.77217C0.825489 8.6792 2.79351 10.7787 5.73655 10.7787C8.67959 10.7787 10.6476 8.65528 10.6476 5.77217ZM6.74747 3.97771C6.74747 3.40348 6.36461 3.02067 5.79036 3.02067C5.10246 3.02067 4.62391 3.48126 4.62391 4.33662H2.82937C2.82937 2.70964 3.99585 1.58509 5.8502 1.58509C7.5909 1.58509 8.60181 2.54213 8.60181 4.0136C8.60181 4.92877 8.21898 5.59872 7.45332 6.30454L6.30482 7.37522L5.48529 8.08108V8.14088H8.60181V9.64824H2.94303V8.33229L6.1134 5.29366C6.60989 4.81513 6.74148 4.39642 6.74148 3.97771H6.74747Z" fill="#DAF33F"/><path d="M11.4727 5.77217C11.4727 2.41054 13.7876 0 17.2092 0C20.6308 0 22.9457 2.41054 22.9457 5.77217C22.9457 9.1338 20.6308 11.5623 17.2092 11.5623C13.7876 11.5623 11.4727 9.11586 11.4727 5.77217ZM22.1202 5.77217C22.1202 2.86514 20.1522 0.783581 17.2092 0.783581C14.2662 0.783581 12.2981 2.86514 12.2981 5.77217C12.2981 8.6792 14.2662 10.7787 17.2092 10.7787C20.1522 10.7787 22.1202 8.65528 22.1202 5.77217ZM13.9192 5.69441C13.9192 3.09244 15.1635 1.58509 17.2272 1.58509C19.2909 1.58509 20.535 3.09244 20.535 5.69441C20.535 8.29638 19.2909 9.82169 17.2272 9.82169C15.1635 9.82169 13.9192 8.2904 13.9192 5.69441ZM17.2272 8.31433C18.1663 8.31433 18.6209 7.32139 18.6209 5.69441C18.6209 4.06743 18.1603 3.09245 17.2272 3.09245C16.294 3.09245 15.8155 4.08537 15.8155 5.69441C15.8155 7.30345 16.2761 8.31433 17.2272 8.31433Z" fill="#DAF33F"/><path d="M22.9414 5.77217C22.9414 2.41054 25.2564 0 28.678 0C32.0996 0 34.4145 2.41054 34.4145 5.77217C34.4145 9.1338 32.0996 11.5623 28.678 11.5623C25.2564 11.5623 22.9414 9.11586 22.9414 5.77217ZM33.589 5.77217C33.589 2.86514 31.621 0.783581 28.678 0.783581C25.735 0.783581 23.7669 2.86514 23.7669 5.77217C23.7669 8.6792 25.735 10.7787 28.678 10.7787C31.621 10.7787 33.589 8.65528 33.589 5.77217ZM29.6889 3.97771C29.6889 3.40348 29.3061 3.02067 28.7318 3.02067C28.0439 3.02067 27.5653 3.48126 27.5653 4.33662H25.7708C25.7708 2.70964 26.9373 1.58509 28.7916 1.58509C30.5323 1.58509 31.5432 2.54213 31.5432 4.0136C31.5432 4.92877 31.1604 5.59872 30.3948 6.30454L29.2462 7.37522L28.4267 8.08108V8.14088H31.5432V9.64824H25.8845V8.33229L29.0548 5.29366C29.5513 4.81513 29.6829 4.39642 29.6829 3.97771H29.6889Z" fill="#DAF33F"/><path d="M34.4102 5.77217C34.4102 2.41054 36.7251 0 40.1467 0C43.5682 0 45.8832 2.41054 45.8832 5.77217C45.8832 9.1338 43.5682 11.5623 40.1467 11.5623C36.7251 11.5623 34.4102 9.11586 34.4102 5.77217ZM45.0577 5.77217C45.0577 2.86514 43.0897 0.783581 40.1467 0.783581C37.2036 0.783581 35.2356 2.86514 35.2356 5.77217C35.2356 8.6792 37.2036 10.7787 40.1467 10.7787C43.0897 10.7787 45.0577 8.65528 45.0577 5.77217ZM37.0302 5.75425C37.0302 3.11638 38.1607 1.58509 40.2782 1.58509C41.7318 1.58509 42.689 2.38662 42.9522 3.76238H41.1337C41.038 3.23002 40.697 2.94291 40.1766 2.94291C39.4289 2.94291 38.8187 3.57096 38.8187 5.13813H38.8546C39.2733 4.62372 39.8895 4.35455 40.6133 4.35455C42.1207 4.35455 43.1555 5.42526 43.1735 7.02832C43.1735 8.70913 42.007 9.82169 40.2125 9.82169C38.1846 9.82169 37.0182 8.36818 37.0182 5.74826L37.0302 5.75425ZM40.1048 8.41006C40.9064 8.41006 41.3072 7.83582 41.3072 7.05223C41.3072 6.23276 40.9064 5.67648 40.1048 5.67648C39.3033 5.67648 38.9025 6.23276 38.9025 7.05223C38.9025 7.8717 39.3033 8.41006 40.1048 8.41006Z" fill="#DAF33F"/></svg></span>
+<!-- top-right: nav (Figma 180:769) -->
+<nav class="t topnav" aria-label="Меню"><a href="#" class="navi"><span class="navi-face"><span class="navi-txt">ЗА НАС</span><span class="navi-txt copy" aria-hidden="true">ЗА НАС</span></span></a><a href="#" class="navi"><span class="navi-face"><span class="navi-txt">ПРОЕКТИ</span><span class="navi-txt copy" aria-hidden="true">ПРОЕКТИ</span></span></a><a href="#" class="navi"><span class="navi-face"><span class="navi-txt">КОНТАКТ</span><span class="navi-txt copy" aria-hidden="true">КОНТАКТ</span></span></a></nav>
 
 <!-- bottom -->
 <div class="t" style="left:24px; bottom:24px;"><span class="ln" data-roll>КРИЕЙТИВ</span><span class="ln" data-roll>СТУДИО</span></div>
@@ -200,6 +198,7 @@ const PRESETS = {
   'Segmented': { mode: 'segmented' },
   'Flat (layout check)': { flat: true },
 };
+const MODE = { mix: 0, from: 0, to: 0, t0: -1e9 };
 const LS_KEY = 'tsyalo-proto-v4';
 let P = structuredClone(DEFAULTS);
 try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s) { delete s.freeze; P = Object.assign(structuredClone(DEFAULTS), s); } } catch (e) {}
@@ -556,9 +555,10 @@ function frame(now) {
   gl.uniform1f(U.uFocusA, G.Wc / 2 * P.focusA); gl.uniform1f(U.uFocusB, G.Wc / 2 * P.focusB);
   gl.uniform1f(U.uBlur, flat ? 0 : P.blur); gl.uniform1f(U.uBlurMaxLod, P.blurMaxLod); gl.uniform1f(U.uTexel, G.Wc / 960);
   gl.uniform1f(U.uSideDark, flat ? 0 : P.sideDark); gl.uniform1f(U.uGrain, flat ? 0 : P.grain); gl.uniform1f(U.uTime, now / 1000);
-  gl.uniform1f(U.uEdgeFade, flat ? 0.0001 : P.edgeFade); gl.uniform1f(U.uRadius, P.radius); gl.uniform1f(U.uHaze, flat ? 0 : P.haze);
+  gl.uniform1f(U.uEdgeFade, flat ? 0.0001 : P.edgeFade); gl.uniform1f(U.uRadius, P.radius); gl.uniform1f(U.uHaze, flat ? 0 : P.haze * (1 - MODE.mix));
   gl.uniform1f(U.uRevW, R.w); gl.uniform1f(U.uRevH, R.h); gl.uniform1f(U.uRevFeather, R.f);
-  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, hexRGB('#121212'));
+  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); { const u = Math.min(1, Math.max(0, (now - MODE.t0) / 900)); MODE.mix = MODE.from + (MODE.to - MODE.from) * easeOpen(u);
+    const A = hexRGB('#121212'), B = hexRGB('#daf33f'); gl.uniform3fv(U.uBg, A.map((v, k) => v + (B[k] - v) * MODE.mix)); }
   gl.uniform1i(U.uCount, Math.min(cards.length, MAXC)); gl.uniform1i(U.uDebug, (P.grid ? 1 : 0) | (QS.has('solid') ? 2 : 0));
   gl.uniform1f(U.uR, G.ratio || P.cardRatio);
   const vd = new Float32Array(12); for (let i = 0; i < NV; i++) vd.set([vidMeta[i].aspect, vidMeta[i].ready ? 1 : 0, 0, 0], i * 4);
@@ -766,27 +766,24 @@ addEventListener('keydown', e => {
 /* =========================================================================
    BOOT
    ========================================================================= */
-/* ---------- menu dropdown ---------- */
-const menuEl = document.getElementById('menu'), menuBtn = menuEl.querySelector('.menu');
-let menuTimer = 0;
-function setMenu(open) {
-  if (open === menuEl.classList.contains('open')) return;
-  clearTimeout(menuTimer);
-  menuBtn.setAttribute('aria-expanded', open);
-  menuEl.querySelectorAll('.dropdown a').forEach(a => a.tabIndex = open ? 0 : -1);
-  if (open) { menuEl.classList.remove('leaving', 'reset'); menuEl.classList.add('open'); return; }
-  menuEl.querySelectorAll('.dropdown a').forEach(a => a.classList.toggle('hov', a.matches(':hover')));
-  menuEl.classList.add('leaving'); menuEl.classList.remove('open');              // items roll up and out
-  menuTimer = setTimeout(() => {                                                   // after the roll has finished, park them below again, invisibly
-    menuEl.classList.add('reset'); menuEl.classList.remove('leaving');
-    menuEl.querySelectorAll('.dropdown a').forEach(a => a.classList.remove('hov'));
-    void menuEl.offsetWidth; menuEl.classList.remove('reset');
-  }, (P.textDur + 0.3 + 10 * P.textStagger) * 1000);
+/* ---------- //MODE: dark ⇄ neon. Neon swaps the centre logo for the metal one ---------- */
+const modeBtn = document.getElementById('modeBtn');
+document.querySelectorAll('.topnav .navi').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+let metal = null, metalLoading = null;
+const loadMetal = () => metalLoading || (metalLoading = import('./metal/metal-logo.js')
+  .then(m => (metal = m.createMetalLogo({ base: 'metal/' }), metal.preload().then(() => metal)))
+  .catch(err => { console.warn('metal logo failed to load', err); metalLoading = null; return null; }));
+function setNeon(on) {
+  document.body.classList.toggle('neon', on);
+  modeBtn.setAttribute('aria-pressed', on);
+  MODE.from = MODE.mix; MODE.to = on ? 1 : 0; MODE.t0 = performance.now();
+  if (on) loadMetal().then(m => { if (m && document.body.classList.contains('neon')) m.show(); });
+  else if (metal) metal.hide();
 }
-menuBtn.addEventListener('click', e => { e.preventDefault(); setMenu(!menuEl.classList.contains('open')); });
-menuEl.querySelectorAll('.dropdown a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); setMenu(false); }));
-document.addEventListener('click', e => { if (!menuEl.contains(e.target)) setMenu(false); });
-addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+modeBtn.addEventListener('click', e => { e.preventDefault(); setNeon(!document.body.classList.contains('neon')); });
+// warm the model and studio lighting once the intro has played, so the first switch is instant
+setTimeout(() => (window.requestIdleCallback || setTimeout)(() => loadMetal()), 4000);
+if (QS.has('neon')) setTimeout(() => setNeon(true), 50);
 
 resize(); applyAll(); setupRollText();
 requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
