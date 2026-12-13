@@ -231,7 +231,7 @@ const PRESETS = {
   'Flat (layout check)': { flat: true },
 };
 /* scroll hero: SC.t is where the scroll has taken us (0 = metal hero, 1 = carousel), SC.s follows it smoothly */
-const SC = { t: 0, s: 0, range: 1 };
+const SC = { t: 1, s: 1, range: 1 };   // trail version: opens on the carousel frame
 const LS_KEY = 'tsyalo-proto-v4';
 let P = structuredClone(DEFAULTS);
 try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s) { delete s.freeze; P = Object.assign(structuredClone(DEFAULTS), s); } } catch (e) {}
@@ -288,6 +288,8 @@ uniform float uMag, uVC, uVPow, uCenter, uPanY;
 uniform float uFocusA, uFocusB, uBlur, uBlurMaxLod, uTexel, uSideDark, uGrain, uTime, uEdgeFade, uRadius;
 uniform float uRevW, uRevH, uRevFeather, uHaze;
 uniform vec3 uFlareCol, uFlareCol2, uBg;
+uniform vec4 uTr[48];   // trail points: x, y (css px, y up), radius (css px), unused
+uniform int uTrN;
 uniform int uCount, uDebug;
 uniform sampler2D uCards, uV0, uV1, uV2;
 uniform vec4 uVid[3];   // aspect, ready
@@ -328,9 +330,22 @@ vec4 stripAt(float xs, float ys, float lod, float aax, float aay, float hMask){
   return vec4(c * cov, cov);
 }
 
-vec3 shadePx(vec2 p){
+// emboss trail: a tapering half-round tube following the cursor, raised out of the page itself
+float trailH(vec2 p){
+  float h = 0.;
+  for (int i = 0; i < 47; i++) {
+    if (i + 1 >= uTrN) break;
+    vec4 a = uTr[i], b = uTr[i + 1];
+    vec2 ab = b.xy - a.xy; float l2 = max(dot(ab, ab), 1e-4);
+    float t = clamp(dot(p - a.xy, ab) / l2, 0., 1.);
+    float r = mix(a.z, b.z, t); vec2 d = p - (a.xy + ab * t);
+    float q = max(0., 1. - dot(d, d) / (r * r)); h = max(h, r * 0.62 * q * (2. - q));   // soft rounded profile, no knife edge
+  }
+  return h;
+}
+vec3 shadePx(vec2 p, vec3 pageBg){
   float xo = p.x - uFrameC, yo = p.y - uCY - uPanY, ax = abs(xo);
-  vec3 col = uBg;
+  vec3 col = pageBg;
   if (ax > uHw) return col;
   // concave panorama (the strip bends toward the viewer): taller and magnified toward the sides
   float xn = clamp((xo - uCenter) / uHw, -1.5, 1.5);
@@ -374,7 +389,20 @@ vec3 shadePx(vec2 p){
 
 void main(){
   vec2 base = gl_FragCoord.xy / uDpr;
-  o = vec4(shadePx(base), 1.);
+  vec3 bg = uBg;
+  if (uTrN > 1) {
+    float h = trailH(base);
+    vec3 n = normalize(vec3(-dFdx(h) * uDpr, -dFdy(h) * uDpr, 1.));   // height and slope in css px
+    vec3 l = normalize(vec3(-0.45, 0.55, 0.7));                         // light from the top left
+    float m = smoothstep(0., 0.6, h);
+    float diff = dot(n, l) - l.z;                                       // 0 on the flat page
+    float spec = pow(max(dot(n, normalize(l + vec3(0., 0., 1.))), 0.), 28.) * m;
+    float sh = smoothstep(0., 9., trailH(base + vec2(4., -5.))) * (1. - smoothstep(0., 2.5, h));   // soft shadow, down-right
+    bg = uBg * (1. + 0.75 * diff) + vec3(0.06) * diff;
+    bg = mix(bg, uBg * 0.82, sh * 0.5);
+    bg += vec3(1.0, 1.0, 0.92) * spec * 0.32;
+  }
+  o = vec4(shadePx(base, bg), 1.);
 }`;
 
 function sh(type, src) {
@@ -453,11 +481,28 @@ function setTheme(light, animate) {
   THEME.from = THEME.cur.slice(); THEME.to = light ? THEMES.light : THEMES.dark; THEME.t0 = animate ? performance.now() : -1e9;
   try { localStorage.setItem('tsyalo-theme', light ? 'light' : 'dark'); } catch (e) {}
 }
-try { if (localStorage.getItem('tsyalo-theme') === 'light') setTheme(true, false); } catch (e) {}
+try { setTheme(localStorage.getItem('tsyalo-theme') !== 'dark', false); } catch (e) { setTheme(true, false); }   // trail version: lime by default
 addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('themeToggle');
   if (b) b.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('light'), true));
 });
+const TRAIL = { pts: [], life: 1.25, rmax: 17, gap: 10, buf: new Float32Array(48 * 4) };
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const P2 = TRAIL.pts, q = P2[P2.length - 1], x = e.clientX, y = e.clientY;
+  if (!q || Math.hypot(x - q.x, y - q.y) >= TRAIL.gap) { P2.push({ x, y, t: performance.now() }); if (P2.length > 48) P2.shift(); }
+  else { q.x = x; q.y = y; q.t = performance.now(); }                 // the head follows the cursor exactly
+}, { passive: true });
+function trailUniforms(now) {
+  const P2 = TRAIL.pts;
+  while (P2.length && (now - P2[0].t) / 1000 > TRAIL.life) P2.shift();
+  const b = TRAIL.buf;
+  for (let i = 0; i < P2.length; i++) {
+    const age = (now - P2[i].t) / 1000 / TRAIL.life, k = Math.max(0, 1 - age);
+    b[i * 4] = P2[i].x; b[i * 4 + 1] = Hh - P2[i].y; b[i * 4 + 2] = TRAIL.rmax * Math.pow(k, 0.55) * Math.min(1, (i + 1) / 3 + 0.4); b[i * 4 + 3] = 0;
+  }
+  return P2.length;
+}
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 /* =========================================================================
@@ -497,6 +542,7 @@ function onWheelDelta(d) {
 // scrolling up from the carousel plays the transition back to the hero.
 function routeScroll(d) {
   if (!document.body.classList.contains('loaded')) return;
+  { onWheelDelta(d); return; }                                   // trail version: scroll drives the carousel only
   const span = Math.max(500, Hh * 1.15);
   if (d > 0 && SC.t < 1) { SC.t = Math.min(1, SC.t + d / span); return; }
   if (d < 0 && (SC.t > 0)) { SC.t = Math.max(0, SC.t + d / span); return; }
@@ -621,7 +667,7 @@ function frame(now) {
   gl.uniform1f(U.uSideDark, flat ? 0 : P.sideDark * HS.B); gl.uniform1f(U.uGrain, flat ? 0 : P.grain * HS.B); gl.uniform1f(U.uTime, now / 1000);
   gl.uniform1f(U.uEdgeFade, flat ? 0.0001 : Math.max(0.0001, P.edgeFade * HS.B)); gl.uniform1f(U.uRadius, P.radius); gl.uniform1f(U.uHaze, flat ? 0 : P.haze * HS.B);
   gl.uniform1f(U.uRevW, R.w); gl.uniform1f(U.uRevH, R.h); gl.uniform1f(U.uRevFeather, R.f);
-  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, themeBg(performance.now()));
+  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, themeBg(performance.now())); { const n = trailUniforms(performance.now()); gl.uniform1i(U.uTrN, n); if (n > 1) gl.uniform4fv(U.uTr, TRAIL.buf); }
   gl.uniform1i(U.uCount, Math.min(cards.length, MAXC)); gl.uniform1i(U.uDebug, (P.grid ? 1 : 0) | (QS.has('solid') ? 2 : 0));
   gl.uniform1f(U.uR, G.ratio || P.cardRatio);
   const vd = new Float32Array(12); for (let i = 0; i < NV; i++) vd.set([vidMeta[i].aspect, vidMeta[i].ready ? 1 : 0, 0, 0], i * 4);
@@ -653,7 +699,7 @@ function heroState(S) {
   // carousel: frame 1 — flat strip whose centre sits 13.84 px below the bottom edge; frame 2 — centred, bent
   const C = inOut((S - 0.04) / 0.96), B = sstep(0.2, 1, S);
   return { S, desk, row1, w, lx: W / 2, ly, C, B, cy: lerp(Hh + 13.84 * Hh / 900, Hh / 2, C),
-           hover: 1 - sstep(0, 0.55, S), flatten: sstep(0.4, 0.95, S), alpha3d: 1 - sstep(0.86, 0.995, S), alphaFlat: sstep(0.84, 0.985, S),
+           hover: 0.4, flatten: 0.25, alpha3d: 1, alphaFlat: 0,          // trail version: the metal logo stays, small, over the centre card
            T: inOut((S - 0.08) / 0.9) };
 }
 const labelEl = document.getElementById('label'), paraEl = document.getElementById('para'), emailEl = document.getElementById('email'), socialsEl = document.getElementById('socials');
