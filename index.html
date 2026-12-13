@@ -101,6 +101,13 @@
   .socials { transform-origin:0 0; }
   .relief { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
   body:not(.revealed) .email::after { transform:scaleX(0); }          /* no underline before the email itself rolls in */
+  /* metal nav plates (Blender: planet material + studio), replace the МЕНЮ button in this version */
+  .menu-wrap .menu, .menu-wrap .dropdown { display:none; }
+  .plates { display:flex; gap:3.5px; align-items:flex-start; }
+  .plates a { display:block; height:17px; line-height:0; transition:filter .35s cubic-bezier(.7,0,.2,1), opacity .8s cubic-bezier(.7,0,.2,1) calc(.2s + var(--k) * .08s), transform .8s cubic-bezier(.7,0,.2,1) calc(.2s + var(--k) * .08s); }
+  .plates img { height:17px; width:auto; display:block; }
+  .plates a:hover, .plates a:focus-visible { filter:brightness(1.14) contrast(1.05); outline:none; }
+  body:not(.revealed) .plates a { opacity:0; transform:translateY(-40%); }
   .planet { position:fixed; left:0; top:0; z-index:3; pointer-events:none; visibility:hidden; }
   .hero-metal { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; filter:contrast(1.1); }
   body:not(.loaded) .hero-metal { visibility:hidden; }
@@ -146,6 +153,11 @@
 <!-- top-left: ○ МЕНЮ -->
 <div class="t menu-wrap" id="menu">
   <button type="button" class="menu roll-link" aria-expanded="false" aria-controls="dropdown"><span class="ico"><svg width="5.15" height="5.15" viewBox="0 0 6 6" fill="none"><circle cx="2.5752" cy="2.5752" r="2.0752" stroke="#121212"/></svg></span><span data-roll>МЕНЮ</span></button>
+  <nav class="plates" aria-label="Навигация">
+    <a href="#" style="--k:0" aria-label="За нас"><img src="plates/plate-za-nas.png" alt="ЗА НАС" width="55" height="17"></a>
+    <a href="#" style="--k:1" aria-label="Проекти"><img src="plates/plate-proekti.png" alt="ПРОЕКТИ" width="62.5" height="17"></a>
+    <a href="#" style="--k:2" aria-label="Контакт"><img src="plates/plate-kontakt.png" alt="КОНТАКТ" width="63" height="17"></a>
+  </nav>
   <nav class="dropdown" id="dropdown" aria-label="Меню">
     <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.00s">ПРОЕКТИ</span></a>
     <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.05s">КОНТАКТ</span></a>
@@ -661,7 +673,7 @@ function applyHero(HS, now) {
   // chrome planet: bottom-right of the carousel frame, right edge on 2026's; static, lit by the same light
   if (planet) {
     const pa = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, now - heroIntroT0 - 400) / 900);
-    const pw = HS.desk ? 84 : 64, ph = pw / (224 / 146);
+    const pw = HS.desk ? 92.4 : 70.4, ph = pw / (224 / 146);          // +10 %
     const right = HS.desk ? W - (W * 0.0206 - 1) - 1 : W - 24, bottom = Hh - 22;
     const dts = spin.last ? Math.min(0.1, (now - spin.last) / 1000) : 0; spin.last = now;
     const scrolling = now - spin.wheelAt < 220 ? 1 : 0;
