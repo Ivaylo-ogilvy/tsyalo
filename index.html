@@ -10,7 +10,7 @@
   @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:500; font-display:block; src:url('fonts/tsyalo-mono-500-latin.woff2') format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   @font-face { font-family:'TsyaloMono'; font-style:normal; font-weight:500; font-display:block; src:url('fonts/tsyalo-mono-500-cyrillic.woff2') format('woff2'); unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
-  :root { --bg:#121212; --lime:#daf33f; }
+  :root { --bg:#daf33f; --lime:#121212; }   /* neon scheme: lime page, black type & icons */
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--lime); overscroll-behavior:none; }
   body { font:400 14px/16.4px 'TT Hoves Pro Mono VF Trial','TT Hoves Pro Mono Trial','TT Hoves Pro Mono','TsyaloMono',ui-monospace,monospace;
@@ -46,7 +46,7 @@
   .menu { display:flex; align-items:center; gap:4px; font:inherit; font-weight:500; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
   .menu .ico { width:5.15px; height:5.15px; }
   .menu .ico circle { transition:fill .3s; }
-  .menu-wrap.open .menu .ico circle { fill:#DAF33F; }
+  .menu-wrap.open .menu .ico circle { fill:#121212; }
   .dropdown { display:flex; flex-direction:column; gap:4px; margin-top:4px; pointer-events:none; }
   .menu-wrap.open .dropdown { pointer-events:auto; }
   .dropdown a { width:max-content; }
@@ -99,27 +99,29 @@
   .label { left:24px; }
   .label .ln { line-height:1.2; }
   .socials { transform-origin:0 0; }
+  .relief { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+  body:not(.revealed) .email::after { transform:scaleX(0); }          /* no underline before the email itself rolls in */
+  /* light (lime) / dark (graphite) — the switch sits just left of ОСНОВАНО В СОФИЯ */
+  html.dark { --bg:#121212; --lime:#daf33f; }
+  html, body { transition:background-color .45s cubic-bezier(.7,0,.2,1), color .45s cubic-bezier(.7,0,.2,1); }
+  .year [fill="#121212"], .socials [fill="#121212"] { fill:currentColor; }
+  .menu .ico [stroke="#121212"] { stroke:currentColor; }
+  .theme-toggle { left:calc(85.71% - 10.29px - 21px); top:30.5px; width:9px; height:9px; padding:0; border:0; background:none; color:inherit; cursor:pointer; line-height:0;
+    opacity:.8; transition:opacity .3s, transform .7s cubic-bezier(.7,0,.2,1); }
+  .theme-toggle svg { display:block; transition:transform .7s cubic-bezier(.7,0,.2,1); }
+  .theme-toggle:hover, .theme-toggle:focus-visible { opacity:1; outline:none; }
+  .theme-toggle:hover svg { transform:rotate(90deg); }
+  html.dark .theme-toggle svg { transform:rotate(180deg); }
+  html.dark .theme-toggle:hover svg { transform:rotate(270deg); }
+  body:not(.revealed) .theme-toggle { opacity:0; }
+  @media (max-width:1099px) { .theme-toggle { left:auto; right:24px; top:63px; } }
+  .planet { position:fixed; left:0; top:0; z-index:3; pointer-events:none; visibility:hidden; }
   .hero-metal { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; filter:contrast(1.1); }
   body:not(.loaded) .hero-metal { visibility:hidden; }
   .logo { opacity:0; }
   #loader { left:50%; top:50%; transform:translate(-50%,-50%); font-variant-numeric:tabular-nums; transition:opacity .5s; }
   body.loaded #loader { opacity:0; }
   @media (max-width:1099px) { body { font-size:12px; line-height:16px; } .para { display:none; } }
-  /* dark (default) / light (lime page, black type) — the switch sits just left of ОСНОВАНО В СОФИЯ */
-  html.light { --bg:#daf33f; --lime:#121212; }
-  html, body { transition:background-color .45s cubic-bezier(.7,0,.2,1), color .45s cubic-bezier(.7,0,.2,1); }
-  .year [fill="#DAF33F"], .socials [fill="#DAF33F"] { fill:currentColor; }
-  .menu .ico [stroke="#DAF33F"] { stroke:currentColor; }
-  .menu-wrap.open .menu .ico circle { fill:currentColor; }
-  .theme-toggle { left:calc(85.71% - 10.29px - 21px); top:30.5px; width:9px; height:9px; padding:0; border:0; background:none; color:inherit; cursor:pointer; line-height:0;
-    opacity:.8; transition:opacity .3s; }
-  .theme-toggle svg { display:block; transition:transform .7s cubic-bezier(.7,0,.2,1); }
-  .theme-toggle:hover, .theme-toggle:focus-visible { opacity:1; outline:none; }
-  .theme-toggle:hover svg { transform:rotate(90deg); }
-  html.light .theme-toggle svg { transform:rotate(180deg); }
-  html.light .theme-toggle:hover svg { transform:rotate(270deg); }
-  body:not(.revealed) .theme-toggle { opacity:0; }
-  @media (max-width:1099px) { .theme-toggle { left:auto; right:24px; top:63px; } }
   #stats { position:fixed; left:12px; bottom:10px; white-space:pre; color:#888; pointer-events:none; z-index:20; font:10px/1.3 ui-monospace,monospace; }
   #figov { position:fixed; left:0; top:0; width:1440px; height:900px; pointer-events:none; z-index:25; display:none; }
   #kbd { position:fixed; left:50%; transform:translateX(-50%); bottom:6px; z-index:20; opacity:0; transition:opacity .4s; font:10px ui-monospace,monospace; color:#666; pointer-events:none; }
@@ -150,13 +152,14 @@
 <body class="pre">
 <div id="stage"><canvas id="gl"></canvas></div>
 
+<!-- flat logo stays lime: with mix-blend difference it reads black on the lime page and inverted over video -->
 <svg class="logo" viewBox="0 0 3640 403" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Цяло">
 <path d="M2802.8 403H2749.38H3631.72C3636.33 403 3640 399.233 3640 394.733V8.2672C3640 3.66269 3636.33 0 3631.72 0H3442.12H3369.94H2484.14C2479.95 0 2475.87 0.941833 2472.1 2.72085L1990.54 227.296C1984.99 229.912 1978.7 225.935 1978.7 219.866V8.2672C1978.7 3.66269 1974.93 0 1970.43 0H1097.09C1051.52 0 1014.65 36.8361 1014.65 82.3581V163.879C1014.65 209.401 1051.52 246.237 1097.09 246.237H1172.2H1199.02H1308.8C1317.49 246.237 1320.22 258.062 1312.36 261.934L1151.46 336.653L1136.37 343.874C1132.6 345.758 1128.52 346.595 1124.43 346.595H932.836C928.227 346.595 924.561 342.932 924.561 338.432V8.2672C924.561 3.66269 920.894 0 916.285 0H662.675C658.171 0 654.504 3.66269 654.504 8.2672V338.432C654.504 342.932 650.838 346.595 646.229 346.595H278.332C273.828 346.595 270.056 342.932 270.056 338.432V8.2672C270.056 3.66269 266.39 0 261.886 0H8.27558C3.6664 0 0 3.66269 0 8.2672V394.733C0 399.233 3.6664 403 8.27558 403H155.455H235.697H1365.37C1369.45 403 1373.54 402.058 1377.31 400.279L1696.7 251.365C1702.26 248.749 1708.54 252.725 1708.54 258.795V394.733C1708.54 399.233 1712.21 403 1716.82 403H1972.42C1976.5 403 1980.59 402.058 1984.36 400.279L2664.11 83.4046C2669.56 80.7884 2675.95 84.765 2675.95 90.8346V240.377V394.733C2675.95 399.233 2679.61 403 2684.22 403H2802.8ZM1700.37 189.936H1292.98C1288.37 189.936 1284.71 186.274 1284.71 181.669V64.5679C1284.71 59.9634 1288.37 56.3007 1292.98 56.3007H1700.37C1704.88 56.3007 1708.54 59.9634 1708.54 64.5679V181.669C1708.54 186.274 1704.88 189.936 1700.37 189.936ZM3361.67 346.595H2954.28C2949.77 346.595 2946 342.932 2946 338.432V64.5679C2946 59.9634 2949.77 56.3007 2954.28 56.3007H3361.67C3366.17 56.3007 3369.94 59.9634 3369.94 64.5679V338.432C3369.94 342.932 3366.17 346.595 3361.67 346.595Z" fill="#DAF33F"/>
 </svg>
 
 <!-- top-left: ○ МЕНЮ -->
 <div class="t menu-wrap" id="menu">
-  <button type="button" class="menu roll-link" aria-expanded="false" aria-controls="dropdown"><span class="ico"><svg width="5.15" height="5.15" viewBox="0 0 6 6" fill="none"><circle cx="2.5752" cy="2.5752" r="2.0752" stroke="#DAF33F"/></svg></span><span data-roll>МЕНЮ</span></button>
+  <button type="button" class="menu roll-link" aria-expanded="false" aria-controls="dropdown"><span class="ico"><svg width="5.15" height="5.15" viewBox="0 0 6 6" fill="none"><circle cx="2.5752" cy="2.5752" r="2.0752" stroke="#121212"/></svg></span><span data-roll>МЕНЮ</span></button>
   <nav class="dropdown" id="dropdown" aria-label="Меню">
     <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.00s">ПРОЕКТИ</span></a>
     <a href="#" class="roll-link" tabindex="-1"><span data-roll data-menu style="--base:0.05s">КОНТАКТ</span></a>
@@ -167,7 +170,7 @@
 <!-- top-right -->
 <div class="t founded"><span data-roll>ОСНОВАНО В СОФИЯ</span></div>
 <button type="button" class="t theme-toggle" id="themeToggle" aria-label="Светла / тъмна тема" title="Светла / тъмна тема"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.3" fill="none" stroke="currentColor" stroke-width="1"/><path d="M5 0.7 A4.3 4.3 0 0 1 5 9.3 Z" fill="currentColor"/></svg></button>
-<span class="t ico year"><svg width="46" height="12" viewBox="0 0 46 12" fill="none" style="overflow:visible"><path d="M0 5.77217C0 2.41054 2.31497 0 5.73655 0C9.15813 0 11.4731 2.41054 11.4731 5.77217C11.4731 9.1338 9.15813 11.5623 5.73655 11.5623C2.31497 11.5623 0 9.11586 0 5.77217ZM10.6476 5.77217C10.6476 2.86514 8.67959 0.783581 5.73655 0.783581C2.79351 0.783581 0.825489 2.86514 0.825489 5.77217C0.825489 8.6792 2.79351 10.7787 5.73655 10.7787C8.67959 10.7787 10.6476 8.65528 10.6476 5.77217ZM6.74747 3.97771C6.74747 3.40348 6.36461 3.02067 5.79036 3.02067C5.10246 3.02067 4.62391 3.48126 4.62391 4.33662H2.82937C2.82937 2.70964 3.99585 1.58509 5.8502 1.58509C7.5909 1.58509 8.60181 2.54213 8.60181 4.0136C8.60181 4.92877 8.21898 5.59872 7.45332 6.30454L6.30482 7.37522L5.48529 8.08108V8.14088H8.60181V9.64824H2.94303V8.33229L6.1134 5.29366C6.60989 4.81513 6.74148 4.39642 6.74148 3.97771H6.74747Z" fill="#DAF33F"/><path d="M11.4727 5.77217C11.4727 2.41054 13.7876 0 17.2092 0C20.6308 0 22.9457 2.41054 22.9457 5.77217C22.9457 9.1338 20.6308 11.5623 17.2092 11.5623C13.7876 11.5623 11.4727 9.11586 11.4727 5.77217ZM22.1202 5.77217C22.1202 2.86514 20.1522 0.783581 17.2092 0.783581C14.2662 0.783581 12.2981 2.86514 12.2981 5.77217C12.2981 8.6792 14.2662 10.7787 17.2092 10.7787C20.1522 10.7787 22.1202 8.65528 22.1202 5.77217ZM13.9192 5.69441C13.9192 3.09244 15.1635 1.58509 17.2272 1.58509C19.2909 1.58509 20.535 3.09244 20.535 5.69441C20.535 8.29638 19.2909 9.82169 17.2272 9.82169C15.1635 9.82169 13.9192 8.2904 13.9192 5.69441ZM17.2272 8.31433C18.1663 8.31433 18.6209 7.32139 18.6209 5.69441C18.6209 4.06743 18.1603 3.09245 17.2272 3.09245C16.294 3.09245 15.8155 4.08537 15.8155 5.69441C15.8155 7.30345 16.2761 8.31433 17.2272 8.31433Z" fill="#DAF33F"/><path d="M22.9414 5.77217C22.9414 2.41054 25.2564 0 28.678 0C32.0996 0 34.4145 2.41054 34.4145 5.77217C34.4145 9.1338 32.0996 11.5623 28.678 11.5623C25.2564 11.5623 22.9414 9.11586 22.9414 5.77217ZM33.589 5.77217C33.589 2.86514 31.621 0.783581 28.678 0.783581C25.735 0.783581 23.7669 2.86514 23.7669 5.77217C23.7669 8.6792 25.735 10.7787 28.678 10.7787C31.621 10.7787 33.589 8.65528 33.589 5.77217ZM29.6889 3.97771C29.6889 3.40348 29.3061 3.02067 28.7318 3.02067C28.0439 3.02067 27.5653 3.48126 27.5653 4.33662H25.7708C25.7708 2.70964 26.9373 1.58509 28.7916 1.58509C30.5323 1.58509 31.5432 2.54213 31.5432 4.0136C31.5432 4.92877 31.1604 5.59872 30.3948 6.30454L29.2462 7.37522L28.4267 8.08108V8.14088H31.5432V9.64824H25.8845V8.33229L29.0548 5.29366C29.5513 4.81513 29.6829 4.39642 29.6829 3.97771H29.6889Z" fill="#DAF33F"/><path d="M34.4102 5.77217C34.4102 2.41054 36.7251 0 40.1467 0C43.5682 0 45.8832 2.41054 45.8832 5.77217C45.8832 9.1338 43.5682 11.5623 40.1467 11.5623C36.7251 11.5623 34.4102 9.11586 34.4102 5.77217ZM45.0577 5.77217C45.0577 2.86514 43.0897 0.783581 40.1467 0.783581C37.2036 0.783581 35.2356 2.86514 35.2356 5.77217C35.2356 8.6792 37.2036 10.7787 40.1467 10.7787C43.0897 10.7787 45.0577 8.65528 45.0577 5.77217ZM37.0302 5.75425C37.0302 3.11638 38.1607 1.58509 40.2782 1.58509C41.7318 1.58509 42.689 2.38662 42.9522 3.76238H41.1337C41.038 3.23002 40.697 2.94291 40.1766 2.94291C39.4289 2.94291 38.8187 3.57096 38.8187 5.13813H38.8546C39.2733 4.62372 39.8895 4.35455 40.6133 4.35455C42.1207 4.35455 43.1555 5.42526 43.1735 7.02832C43.1735 8.70913 42.007 9.82169 40.2125 9.82169C38.1846 9.82169 37.0182 8.36818 37.0182 5.74826L37.0302 5.75425ZM40.1048 8.41006C40.9064 8.41006 41.3072 7.83582 41.3072 7.05223C41.3072 6.23276 40.9064 5.67648 40.1048 5.67648C39.3033 5.67648 38.9025 6.23276 38.9025 7.05223C38.9025 7.8717 39.3033 8.41006 40.1048 8.41006Z" fill="#DAF33F"/></svg></span>
+<span class="t ico year"><svg width="46" height="12" viewBox="0 0 46 12" fill="none" style="overflow:visible"><path d="M0 5.77217C0 2.41054 2.31497 0 5.73655 0C9.15813 0 11.4731 2.41054 11.4731 5.77217C11.4731 9.1338 9.15813 11.5623 5.73655 11.5623C2.31497 11.5623 0 9.11586 0 5.77217ZM10.6476 5.77217C10.6476 2.86514 8.67959 0.783581 5.73655 0.783581C2.79351 0.783581 0.825489 2.86514 0.825489 5.77217C0.825489 8.6792 2.79351 10.7787 5.73655 10.7787C8.67959 10.7787 10.6476 8.65528 10.6476 5.77217ZM6.74747 3.97771C6.74747 3.40348 6.36461 3.02067 5.79036 3.02067C5.10246 3.02067 4.62391 3.48126 4.62391 4.33662H2.82937C2.82937 2.70964 3.99585 1.58509 5.8502 1.58509C7.5909 1.58509 8.60181 2.54213 8.60181 4.0136C8.60181 4.92877 8.21898 5.59872 7.45332 6.30454L6.30482 7.37522L5.48529 8.08108V8.14088H8.60181V9.64824H2.94303V8.33229L6.1134 5.29366C6.60989 4.81513 6.74148 4.39642 6.74148 3.97771H6.74747Z" fill="#121212"/><path d="M11.4727 5.77217C11.4727 2.41054 13.7876 0 17.2092 0C20.6308 0 22.9457 2.41054 22.9457 5.77217C22.9457 9.1338 20.6308 11.5623 17.2092 11.5623C13.7876 11.5623 11.4727 9.11586 11.4727 5.77217ZM22.1202 5.77217C22.1202 2.86514 20.1522 0.783581 17.2092 0.783581C14.2662 0.783581 12.2981 2.86514 12.2981 5.77217C12.2981 8.6792 14.2662 10.7787 17.2092 10.7787C20.1522 10.7787 22.1202 8.65528 22.1202 5.77217ZM13.9192 5.69441C13.9192 3.09244 15.1635 1.58509 17.2272 1.58509C19.2909 1.58509 20.535 3.09244 20.535 5.69441C20.535 8.29638 19.2909 9.82169 17.2272 9.82169C15.1635 9.82169 13.9192 8.2904 13.9192 5.69441ZM17.2272 8.31433C18.1663 8.31433 18.6209 7.32139 18.6209 5.69441C18.6209 4.06743 18.1603 3.09245 17.2272 3.09245C16.294 3.09245 15.8155 4.08537 15.8155 5.69441C15.8155 7.30345 16.2761 8.31433 17.2272 8.31433Z" fill="#121212"/><path d="M22.9414 5.77217C22.9414 2.41054 25.2564 0 28.678 0C32.0996 0 34.4145 2.41054 34.4145 5.77217C34.4145 9.1338 32.0996 11.5623 28.678 11.5623C25.2564 11.5623 22.9414 9.11586 22.9414 5.77217ZM33.589 5.77217C33.589 2.86514 31.621 0.783581 28.678 0.783581C25.735 0.783581 23.7669 2.86514 23.7669 5.77217C23.7669 8.6792 25.735 10.7787 28.678 10.7787C31.621 10.7787 33.589 8.65528 33.589 5.77217ZM29.6889 3.97771C29.6889 3.40348 29.3061 3.02067 28.7318 3.02067C28.0439 3.02067 27.5653 3.48126 27.5653 4.33662H25.7708C25.7708 2.70964 26.9373 1.58509 28.7916 1.58509C30.5323 1.58509 31.5432 2.54213 31.5432 4.0136C31.5432 4.92877 31.1604 5.59872 30.3948 6.30454L29.2462 7.37522L28.4267 8.08108V8.14088H31.5432V9.64824H25.8845V8.33229L29.0548 5.29366C29.5513 4.81513 29.6829 4.39642 29.6829 3.97771H29.6889Z" fill="#121212"/><path d="M34.4102 5.77217C34.4102 2.41054 36.7251 0 40.1467 0C43.5682 0 45.8832 2.41054 45.8832 5.77217C45.8832 9.1338 43.5682 11.5623 40.1467 11.5623C36.7251 11.5623 34.4102 9.11586 34.4102 5.77217ZM45.0577 5.77217C45.0577 2.86514 43.0897 0.783581 40.1467 0.783581C37.2036 0.783581 35.2356 2.86514 35.2356 5.77217C35.2356 8.6792 37.2036 10.7787 40.1467 10.7787C43.0897 10.7787 45.0577 8.65528 45.0577 5.77217ZM37.0302 5.75425C37.0302 3.11638 38.1607 1.58509 40.2782 1.58509C41.7318 1.58509 42.689 2.38662 42.9522 3.76238H41.1337C41.038 3.23002 40.697 2.94291 40.1766 2.94291C39.4289 2.94291 38.8187 3.57096 38.8187 5.13813H38.8546C39.2733 4.62372 39.8895 4.35455 40.6133 4.35455C42.1207 4.35455 43.1555 5.42526 43.1735 7.02832C43.1735 8.70913 42.007 9.82169 40.2125 9.82169C38.1846 9.82169 37.0182 8.36818 37.0182 5.74826L37.0302 5.75425ZM40.1048 8.41006C40.9064 8.41006 41.3072 7.83582 41.3072 7.05223C41.3072 6.23276 40.9064 5.67648 40.1048 5.67648C39.3033 5.67648 38.9025 6.23276 38.9025 7.05223C38.9025 7.8717 39.3033 8.41006 40.1048 8.41006Z" fill="#121212"/></svg></span>
 
 <!-- bottom -->
 <div class="t label" id="label" style="bottom:24px"><span class="ln" data-roll>КРИЕЙТИВ</span><span class="ln" data-roll>СТУДИО</span></div>
@@ -176,9 +179,9 @@
 <div class="t slashes"><span data-roll>//</span></div>
 <a href="mailto:hello@tsyalo.studio" class="t email roll-link" id="email"><span data-roll>HELLO@TSYALO.STUDIO</span></a>
 <div class="t socials" id="socials">
-  <a href="#" aria-label="Facebook" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 0C3.3387 0 0 3.3387 0 7.45712C0 10.9542 2.40775 13.8887 5.65578 14.6947V9.73602H4.11812V7.45712H5.65578V6.47517C5.65578 3.93706 6.80447 2.76063 9.29634 2.76063C9.76883 2.76063 10.584 2.85339 10.9175 2.94586V5.01148C10.7415 4.99299 10.4358 4.98374 10.0561 4.98374C8.83341 4.98374 8.36092 5.44698 8.36092 6.65115V7.45712H10.7967L10.3782 9.73602H8.36092V14.8597C12.0534 14.4137 14.9145 11.2698 14.9145 7.45712C14.9142 3.3387 11.5755 0 7.45712 0Z" fill="#DAF33F"/></svg></a>
-  <a href="#" aria-label="X" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M11.3881 1.18359H13.4845L8.90454 6.41818L14.2925 13.5413H10.0738L6.76951 9.22115L2.9887 13.5413H0.891061L5.78977 7.94229L0.621094 1.18359H4.94691L7.93367 5.13235L11.3881 1.18359ZM10.6524 12.2865H11.814L4.31572 2.37247H3.06918L10.6524 12.2865Z" fill="#DAF33F"/></svg></a>
-  <a href="#" aria-label="Instagram" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 1.34286C9.44957 1.34286 9.68552 1.3516 10.4691 1.38656C11.1973 1.4186 11.5906 1.54094 11.8527 1.6429C12.1994 1.77689 12.4499 1.94002 12.7091 2.19927C12.9713 2.46143 13.1315 2.70903 13.2655 3.05567C13.3675 3.31784 13.4898 3.71399 13.5219 4.43932C13.5568 5.22581 13.5656 5.46176 13.5656 7.45129C13.5656 9.44374 13.5568 9.67969 13.5219 10.4633C13.4898 11.1915 13.3675 11.5848 13.2655 11.8469C13.1315 12.1936 12.9684 12.4441 12.7091 12.7033C12.447 12.9655 12.1994 13.1257 11.8527 13.2597C11.5906 13.3616 11.1944 13.484 10.4691 13.516C9.68261 13.551 9.44666 13.5597 7.45712 13.5597C5.46467 13.5597 5.22872 13.551 4.44514 13.516C3.71691 13.484 3.32366 13.3616 3.0615 13.2597C2.71486 13.1257 2.46435 12.9626 2.20509 12.7033C1.94293 12.4412 1.78272 12.1936 1.64872 11.8469C1.54677 11.5848 1.42443 11.1886 1.39238 10.4633C1.35743 9.67678 1.34869 9.44083 1.34869 7.45129C1.34869 5.45884 1.35743 5.2229 1.39238 4.43932C1.42443 3.71108 1.54677 3.31784 1.64872 3.05567C1.78272 2.70903 1.94584 2.45852 2.20509 2.19927C2.46726 1.9371 2.71486 1.77689 3.0615 1.6429C3.32366 1.54094 3.71982 1.4186 4.44514 1.38656C5.22872 1.3516 5.46467 1.34286 7.45712 1.34286ZM7.45712 0C5.43263 0 5.1792 0.00873881 4.38397 0.0436941C3.59165 0.0786493 3.04693 0.206819 2.57504 0.390334C2.08275 0.582587 1.6662 0.836013 1.25256 1.25256C0.836013 1.6662 0.582588 2.08275 0.390334 2.57212C0.206819 3.04693 0.0786493 3.58874 0.0436941 4.38106C0.00873881 5.1792 0 5.43263 0 7.45712C0 9.48161 0.00873881 9.73504 0.0436941 10.5303C0.0786493 11.3226 0.206819 11.8673 0.390334 12.3392C0.582588 12.8315 0.836013 13.248 1.25256 13.6617C1.6662 14.0753 2.08275 14.3317 2.57212 14.521C3.04693 14.7045 3.58874 14.8327 4.38106 14.8676C5.17629 14.9026 5.42972 14.9113 7.45421 14.9113C9.4787 14.9113 9.73213 14.9026 10.5274 14.8676C11.3197 14.8327 11.8644 14.7045 12.3363 14.521C12.8257 14.3317 13.2422 14.0753 13.6559 13.6617C14.0695 13.248 14.3258 12.8315 14.5152 12.3421C14.6987 11.8673 14.8269 11.3255 14.8618 10.5332C14.8968 9.73795 14.9055 9.48452 14.9055 7.46003C14.9055 5.43554 14.8968 5.18212 14.8618 4.38688C14.8269 3.59456 14.6987 3.04985 14.5152 2.57795C14.3317 2.08275 14.0782 1.6662 13.6617 1.25256C13.248 0.838926 12.8315 0.582587 12.3421 0.393247C11.8673 0.209731 11.3255 0.0815623 10.5332 0.046607C9.73504 0.00873882 9.48161 0 7.45712 0Z" fill="#DAF33F"/><path d="M7.45551 3.62695C5.34072 3.62695 3.625 5.34267 3.625 7.45747C3.625 9.57226 5.34072 11.288 7.45551 11.288C9.5703 11.288 11.286 9.57226 11.286 7.45747C11.286 5.34267 9.5703 3.62695 7.45551 3.62695ZM7.45551 9.9422C6.08352 9.9422 4.97078 8.82946 4.97078 7.45747C4.97078 6.08547 6.08352 4.97273 7.45551 4.97273C8.82751 4.97273 9.94025 6.08547 9.94025 7.45747C9.94025 8.82946 8.82751 9.9422 7.45551 9.9422Z" fill="#DAF33F"/><path d="M12.3315 3.47435C12.3315 3.96955 11.9295 4.36862 11.4372 4.36862C10.942 4.36862 10.543 3.96664 10.543 3.47435C10.543 2.97915 10.945 2.58008 11.4372 2.58008C11.9295 2.58008 12.3315 2.98206 12.3315 3.47435Z" fill="#DAF33F"/></svg></a>
+  <a href="#" aria-label="Facebook" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 0C3.3387 0 0 3.3387 0 7.45712C0 10.9542 2.40775 13.8887 5.65578 14.6947V9.73602H4.11812V7.45712H5.65578V6.47517C5.65578 3.93706 6.80447 2.76063 9.29634 2.76063C9.76883 2.76063 10.584 2.85339 10.9175 2.94586V5.01148C10.7415 4.99299 10.4358 4.98374 10.0561 4.98374C8.83341 4.98374 8.36092 5.44698 8.36092 6.65115V7.45712H10.7967L10.3782 9.73602H8.36092V14.8597C12.0534 14.4137 14.9145 11.2698 14.9145 7.45712C14.9142 3.3387 11.5755 0 7.45712 0Z" fill="#121212"/></svg></a>
+  <a href="#" aria-label="X" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M11.3881 1.18359H13.4845L8.90454 6.41818L14.2925 13.5413H10.0738L6.76951 9.22115L2.9887 13.5413H0.891061L5.78977 7.94229L0.621094 1.18359H4.94691L7.93367 5.13235L11.3881 1.18359ZM10.6524 12.2865H11.814L4.31572 2.37247H3.06918L10.6524 12.2865Z" fill="#121212"/></svg></a>
+  <a href="#" aria-label="Instagram" class="ico"><svg width="14.914" height="14.914" viewBox="0 0 14.9142 14.9142" fill="none"><path d="M7.45712 1.34286C9.44957 1.34286 9.68552 1.3516 10.4691 1.38656C11.1973 1.4186 11.5906 1.54094 11.8527 1.6429C12.1994 1.77689 12.4499 1.94002 12.7091 2.19927C12.9713 2.46143 13.1315 2.70903 13.2655 3.05567C13.3675 3.31784 13.4898 3.71399 13.5219 4.43932C13.5568 5.22581 13.5656 5.46176 13.5656 7.45129C13.5656 9.44374 13.5568 9.67969 13.5219 10.4633C13.4898 11.1915 13.3675 11.5848 13.2655 11.8469C13.1315 12.1936 12.9684 12.4441 12.7091 12.7033C12.447 12.9655 12.1994 13.1257 11.8527 13.2597C11.5906 13.3616 11.1944 13.484 10.4691 13.516C9.68261 13.551 9.44666 13.5597 7.45712 13.5597C5.46467 13.5597 5.22872 13.551 4.44514 13.516C3.71691 13.484 3.32366 13.3616 3.0615 13.2597C2.71486 13.1257 2.46435 12.9626 2.20509 12.7033C1.94293 12.4412 1.78272 12.1936 1.64872 11.8469C1.54677 11.5848 1.42443 11.1886 1.39238 10.4633C1.35743 9.67678 1.34869 9.44083 1.34869 7.45129C1.34869 5.45884 1.35743 5.2229 1.39238 4.43932C1.42443 3.71108 1.54677 3.31784 1.64872 3.05567C1.78272 2.70903 1.94584 2.45852 2.20509 2.19927C2.46726 1.9371 2.71486 1.77689 3.0615 1.6429C3.32366 1.54094 3.71982 1.4186 4.44514 1.38656C5.22872 1.3516 5.46467 1.34286 7.45712 1.34286ZM7.45712 0C5.43263 0 5.1792 0.00873881 4.38397 0.0436941C3.59165 0.0786493 3.04693 0.206819 2.57504 0.390334C2.08275 0.582587 1.6662 0.836013 1.25256 1.25256C0.836013 1.6662 0.582588 2.08275 0.390334 2.57212C0.206819 3.04693 0.0786493 3.58874 0.0436941 4.38106C0.00873881 5.1792 0 5.43263 0 7.45712C0 9.48161 0.00873881 9.73504 0.0436941 10.5303C0.0786493 11.3226 0.206819 11.8673 0.390334 12.3392C0.582588 12.8315 0.836013 13.248 1.25256 13.6617C1.6662 14.0753 2.08275 14.3317 2.57212 14.521C3.04693 14.7045 3.58874 14.8327 4.38106 14.8676C5.17629 14.9026 5.42972 14.9113 7.45421 14.9113C9.4787 14.9113 9.73213 14.9026 10.5274 14.8676C11.3197 14.8327 11.8644 14.7045 12.3363 14.521C12.8257 14.3317 13.2422 14.0753 13.6559 13.6617C14.0695 13.248 14.3258 12.8315 14.5152 12.3421C14.6987 11.8673 14.8269 11.3255 14.8618 10.5332C14.8968 9.73795 14.9055 9.48452 14.9055 7.46003C14.9055 5.43554 14.8968 5.18212 14.8618 4.38688C14.8269 3.59456 14.6987 3.04985 14.5152 2.57795C14.3317 2.08275 14.0782 1.6662 13.6617 1.25256C13.248 0.838926 12.8315 0.582587 12.3421 0.393247C11.8673 0.209731 11.3255 0.0815623 10.5332 0.046607C9.73504 0.00873882 9.48161 0 7.45712 0Z" fill="#121212"/><path d="M7.45551 3.62695C5.34072 3.62695 3.625 5.34267 3.625 7.45747C3.625 9.57226 5.34072 11.288 7.45551 11.288C9.5703 11.288 11.286 9.57226 11.286 7.45747C11.286 5.34267 9.5703 3.62695 7.45551 3.62695ZM7.45551 9.9422C6.08352 9.9422 4.97078 8.82946 4.97078 7.45747C4.97078 6.08547 6.08352 4.97273 7.45551 4.97273C8.82751 4.97273 9.94025 6.08547 9.94025 7.45747C9.94025 8.82946 8.82751 9.9422 7.45551 9.9422Z" fill="#121212"/><path d="M12.3315 3.47435C12.3315 3.96955 11.9295 4.36862 11.4372 4.36862C10.942 4.36862 10.543 3.96664 10.543 3.47435C10.543 2.97915 10.945 2.58008 11.4372 2.58008C11.9295 2.58008 12.3315 2.98206 12.3315 3.47435Z" fill="#121212"/></svg></a>
 </div>
 
 <img id="figov" alt="" src="img/figma-overlay.jpg">
@@ -192,6 +195,8 @@
 <script type="application/octet-stream" id="vid-2" data-name="Caffeine — Gawx" data-src="videos/caffeine.mp4"></script>
 
 
+<script src="relief/relief.js"></script>
+<script src="planet/planet.js"></script>
 <script>
 "use strict";
 /* =========================================================================
@@ -231,7 +236,7 @@ const PRESETS = {
   'Flat (layout check)': { flat: true },
 };
 /* scroll hero: SC.t is where the scroll has taken us (0 = metal hero, 1 = carousel), SC.s follows it smoothly */
-const SC = { t: 0, s: 0, range: 1 };
+const SC = { t: 1, s: 1, range: 1 };   // planet preview: the page opens on the carousel frame (no hero)
 const LS_KEY = 'tsyalo-proto-v4';
 let P = structuredClone(DEFAULTS);
 try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s) { delete s.freeze; P = Object.assign(structuredClone(DEFAULTS), s); } } catch (e) {}
@@ -275,7 +280,7 @@ addEventListener('pointerdown', () => videos.forEach(v => v.play().catch(() => {
    ========================================================================= */
 const cv = document.getElementById('gl');
 const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-if (!gl) { document.body.innerHTML = '<p style="padding:20px;color:#daf33f">WebGL2 not available.</p>'; throw new Error('no webgl2'); }
+if (!gl) { document.body.innerHTML = '<p style="padding:20px;color:#121212">WebGL2 not available.</p>'; throw new Error('no webgl2'); }
 const MAXC = 256;
 
 const VS = `#version 300 es
@@ -442,21 +447,21 @@ let easeFn = bezier(...P.bez);
 const easeLine = bezier(0.16, 1, 0.3, 1), easeOpen = bezier(0.76, 0, 0.24, 1);
 const wrapC = (x, L) => ((x + L / 2) % L + L) % L - L / 2;
 const THEMES = { light: [218 / 255, 243 / 255, 63 / 255], dark: [18 / 255, 18 / 255, 18 / 255] };
-const THEME = { from: THEMES.dark, to: THEMES.dark, t0: -1e9, cur: THEMES.dark.slice() };
-function themeBg(now) {                      // carousel background eases with the CSS cross-fade
+const THEME = { from: THEMES.light, to: THEMES.light, t0: -1e9, cur: THEMES.light.slice() };
+function themeBg(now) {
   const k = Math.min(1, Math.max(0, (now - THEME.t0) / 450)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   for (let i = 0; i < 3; i++) THEME.cur[i] = THEME.from[i] + (THEME.to[i] - THEME.from[i]) * e;
   return THEME.cur;
 }
-function setTheme(light, animate) {
-  document.documentElement.classList.toggle('light', light);
-  THEME.from = THEME.cur.slice(); THEME.to = light ? THEMES.light : THEMES.dark; THEME.t0 = animate ? performance.now() : -1e9;
-  try { localStorage.setItem('tsyalo-theme', light ? 'light' : 'dark'); } catch (e) {}
+function setTheme(dark, animate) {
+  document.documentElement.classList.toggle('dark', dark);
+  THEME.from = THEME.cur.slice(); THEME.to = dark ? THEMES.dark : THEMES.light; THEME.t0 = animate ? performance.now() : -1e9;
+  try { localStorage.setItem('tsyalo-theme', dark ? 'dark' : 'light'); } catch (e) {}
 }
-try { if (localStorage.getItem('tsyalo-theme') === 'light') setTheme(true, false); } catch (e) {}
+try { if (localStorage.getItem('tsyalo-theme') === 'dark') setTheme(true, false); } catch (e) {}
 addEventListener('DOMContentLoaded', () => {
   const b = document.getElementById('themeToggle');
-  if (b) b.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('light'), true));
+  if (b) b.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark'), true));
 });
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
@@ -488,8 +493,10 @@ function step(n) {
   tw = live || Math.abs(v0) > 5 ? { p0: offset, p1: target, v0, t0: nowMs, dur: P.stepDur * (live ? P.chainDur : 1), kind: 'herm' }
                                : { p0: offset, p1: target, v0: 0, t0: nowMs, dur: P.stepDur, kind: 'bez' };
 }
+function noteCarouselScroll() { spin.wheelAt = performance.now(); }
 function onWheelDelta(d) {
   if (!REV.done && P.revealOn) return;
+  noteCarouselScroll();
   if (P.mode === 'segmented') { wheelAcc += d; while (Math.abs(wheelAcc) >= P.wheelStep) { const s = Math.sign(wheelAcc); wheelAcc -= s * P.wheelStep; step(s); } }
   else scrollTarget += d * P.scrollGain * P.dir;   // scrolling moves the carousel directly; it glides to the target
 }
@@ -497,6 +504,7 @@ function onWheelDelta(d) {
 // scrolling up from the carousel plays the transition back to the hero.
 function routeScroll(d) {
   if (!document.body.classList.contains('loaded')) return;
+  { onWheelDelta(d); return; }                                   // planet preview: no hero — scroll drives the carousel only
   const span = Math.max(500, Hh * 1.15);
   if (d > 0 && SC.t < 1) { SC.t = Math.min(1, SC.t + d / span); return; }
   if (d < 0 && (SC.t > 0)) { SC.t = Math.max(0, SC.t + d / span); return; }
@@ -647,7 +655,7 @@ function heroState(S) {
   const desk = W >= 1100;
   const row1 = Hh * 0.6 + 20.07;                                   // frame 1 text row (top 560 at 900)
   // logo: frame 1 — big metal, centred in the space above the row; frame 2 — the 192 px flat logo at the centre
-  const w1 = Math.min(W * 0.511, Math.max(240, row1 - 130) * LOGO_AR), y1 = row1 * 0.542;   // layout (Dec 13): 736 px wide at 1440, centre y 304
+  const w1 = Math.min(W * 0.874, Math.max(240, row1 - 130) * LOGO_AR), y1 = row1 * 0.5214;
   const L = inOut(S / 0.92);
   const w = Math.exp(lerp(Math.log(w1), Math.log(192), L)), ly = lerp(y1, Hh / 2, L);
   // carousel: frame 1 — flat strip whose centre sits 13.84 px below the bottom edge; frame 2 — centred, bent
@@ -658,17 +666,43 @@ function heroState(S) {
 }
 const labelEl = document.getElementById('label'), paraEl = document.getElementById('para'), emailEl = document.getElementById('email'), socialsEl = document.getElementById('socials');
 const logoEl = document.querySelector('.logo');
-let hero = null, heroIntro = 0, heroIntroT0 = -1;
+let relief = null, planet = null, heroIntroT0 = -1;
+// planet spin: its own clock, running 10 % faster while the carousel is being scrolled (eased in and out)
+const spin = { phase: 0, last: 0, boost: 0, wheelAt: -1e9 };
+const lightPos = { x: -9999, y: 0 }, lightMouse = { x: 0, y: 0, has: false };
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lightMouse.x = e.clientX; lightMouse.y = e.clientY; lightMouse.has = true; }, { passive: true });
 function applyHero(HS, now) {
   // flat neon logo takes over at the end
   logoEl.style.opacity = HS.alphaFlat;
-  // metal logo
-  if (heroIntroT0 > 0) heroIntro = inOut((now - heroIntroT0) / 1400);
-  if (hero) {
-    hero.canvas.style.filter = `contrast(1.1) blur(${((1 - heroIntro) * 10).toFixed(2)}px)`;
-    hero.set({ x: HS.lx, y: HS.ly, w: HS.w * (0.96 + 0.04 * heroIntro), hover: HS.hover, flat: HS.flatten, alpha: HS.alpha3d * heroIntro });
-    hero.render(now);
+  // light-only relief: the shape never moves; the light sweeps in during the intro, then follows the cursor
+  {
+    const lh = HS.w / LOGO_AR, sp = (now - heroIntroT0) / 1000;
+    let tx, ty;
+    if (heroIntroT0 < 0 || sp < 3.2) {                                   // intro sweep: low-left → across → settles above
+      const u = inOut(Math.max(0, sp) / 3.2);
+      tx = HS.lx + HS.w * lerp(-0.75, 0.25, u); ty = HS.ly + lh * lerp(2.4, -1.6, u) - Math.sin(u * Math.PI) * lh * 1.2;
+    } else if (lightMouse.has) { tx = lightMouse.x; ty = lightMouse.y; }
+    else { tx = HS.lx + Math.sin(now / 4200) * HS.w * 0.35; ty = HS.ly - lh * 1.4 + Math.cos(now / 5300) * lh * 0.8; }
+    const ls = 1 - Math.exp(-(1 / 60) / 0.12);
+    lightPos.x += (tx - lightPos.x) * ls; lightPos.y += (ty - lightPos.y) * ls;
+    const power = 1.7 * inOut(sp / 1.6);
+    const fade = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, sp) / 0.9);       // hidden behind the loader, fades in with the sweep
+    if (relief) relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d * fade, power, pageGlow: 0, shadow: 0, face: [0.50, 0.51, 0.53],   // lime page: no bloom, no drop shadow, light silver
+                         light: { x: lightPos.x, y: lightPos.y, z: Math.max(60, HS.w * 0.11) } });
   }
+  // chrome planet: bottom-right of the carousel frame, right edge on 2026's; static, lit by the same light
+  if (planet) {
+    const pa = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, now - heroIntroT0 - 400) / 900);
+    const pw = HS.desk ? Math.min(170, Math.max(100, W * 0.082)) : Math.min(96, Math.max(70, W * 0.09)), ph = pw / (320 / 209);   // ≈ 118 px at 1440
+    const right = HS.desk ? W - (W * 0.0206 - 1) - 1 : W - 24, bottom = Hh - 22;
+    const dts = spin.last ? Math.min(0.1, (now - spin.last) / 1000) : 0; spin.last = now;
+    const scrolling = now - spin.wheelAt < 220 ? 1 : 0;
+    spin.boost += (scrolling - spin.boost) * (1 - Math.exp(-dts / 0.35));   // ease into / out of the faster spin
+    spin.phase += dts * (1 + 0.10 * spin.boost);
+    planet.render({ x: right - pw / 2, y: bottom - ph / 2, w: pw, alpha: pa, power: 1.6, time: spin.phase,
+                    light: { x: lightPos.x, y: lightPos.y, z: 260 } });
+  }
+  socialsEl.style.opacity = 1 - sstep(0.35, 0.6, HS.S); socialsEl.style.visibility = HS.S > 0.6 ? 'hidden' : 'visible';
   // text: the frame 1 row travels down into the frame 2 footer
   const T = HS.T;
   if (HS.desk) {
@@ -912,23 +946,25 @@ addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 resize(); applyAll(); setupRollText();
 requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
 (async () => {
-  // 0–100 %: fonts, the three videos and the metal logo (model + studio lighting, by bytes)
+  // 0–100 %: fonts, the three videos and the relief logo; on reveal the text rolls in while the light sweeps the relief
   const loaderEl = document.getElementById('loader');
-  const pr = { fonts: 0, vids: 0, metal: 0 };
+  const pr = { fonts: 0, vids: 0, relief: 0 };
   let shown = 0, target = 0;
-  const tick = () => { target = pr.fonts * 0.1 + pr.vids * 0.25 + pr.metal * 0.65; shown += (target - shown) * 0.18; if (target - shown < 0.004) shown = target;
+  const tick = () => { target = pr.fonts * 0.2 + pr.vids * 0.6 + pr.relief * 0.2; shown += (target - shown) * 0.18; if (target - shown < 0.004) shown = target;
                        loaderEl.textContent = Math.floor(shown * 100) + '%'; if (shown < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => pr.fonts = 1);
   let nv = 0; videos.forEach(v => { const done = () => { nv++; pr.vids = nv / videos.length; }; v.readyState >= 2 ? done() : v.addEventListener('loadeddata', done, { once: true }); });
-  const metalReady = import('./metal/hero-metal.js')
-    .then(m => { hero = m.createHeroMetal({ base: 'metal/', onProgress: p => pr.metal = p }); return hero.ready; })
-    .then(() => { pr.metal = 1; }, err => { console.warn('metal logo failed', err); pr.metal = 1; hero = null; });
   const vidsReady = Promise.all(videos.map(v => v.readyState >= 2 ? 1 : new Promise(r => v.addEventListener('loadeddata', r, { once: true }))));
-  await Promise.race([Promise.all([document.fonts ? document.fonts.ready : 1, vidsReady, metalReady]), new Promise(r => setTimeout(r, 20000))]);
-  pr.fonts = pr.vids = pr.metal = 1;
+  await new Promise(r => requestAnimationFrame(r));                        // let 0% paint before the relief is built
+  try { planet = window.createPlanet('planet/'); if (planet) await Promise.race([planet.ready, new Promise(r => setTimeout(r, 8000))]); }
+  catch (e) { console.warn('planet failed', e); planet = null; }
+  pr.relief = 1;
+  await Promise.race([Promise.all([document.fonts ? document.fonts.ready : 1, vidsReady]), new Promise(r => setTimeout(r, 20000))]);
+  pr.fonts = pr.vids = 1;
   await new Promise(r => { const w = () => shown >= 1 ? r() : requestAnimationFrame(w); w(); });
   await new Promise(r => setTimeout(r, 250));
+  if (relief) { const h0 = heroState(SC.s); lightPos.x = h0.lx - h0.w; lightPos.y = h0.ly + 200; }
   setupRollText();
   document.body.classList.add('loaded');
   heroIntroT0 = performance.now() + 250;
