@@ -101,6 +101,20 @@
   .socials { transform-origin:0 0; }
   .relief { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
   body:not(.revealed) .email::after { transform:scaleX(0); }          /* no underline before the email itself rolls in */
+  /* light (lime) / dark (graphite) — the switch sits just left of ОСНОВАНО В СОФИЯ */
+  html.dark { --bg:#121212; --lime:#daf33f; }
+  html, body { transition:background-color .45s cubic-bezier(.7,0,.2,1), color .45s cubic-bezier(.7,0,.2,1); }
+  .year [fill="#121212"], .socials [fill="#121212"] { fill:currentColor; }
+  .menu .ico [stroke="#121212"] { stroke:currentColor; }
+  .theme-toggle { left:calc(85.71% - 10.29px - 21px); top:30.5px; width:9px; height:9px; padding:0; border:0; background:none; color:inherit; cursor:pointer; line-height:0;
+    opacity:.8; transition:opacity .3s, transform .7s cubic-bezier(.7,0,.2,1); }
+  .theme-toggle svg { display:block; transition:transform .7s cubic-bezier(.7,0,.2,1); }
+  .theme-toggle:hover, .theme-toggle:focus-visible { opacity:1; outline:none; }
+  .theme-toggle:hover svg { transform:rotate(90deg); }
+  html.dark .theme-toggle svg { transform:rotate(180deg); }
+  html.dark .theme-toggle:hover svg { transform:rotate(270deg); }
+  body:not(.revealed) .theme-toggle { opacity:0; }
+  @media (max-width:1099px) { .theme-toggle { left:auto; right:24px; top:63px; } }
   .planet { position:fixed; left:0; top:0; z-index:3; pointer-events:none; visibility:hidden; }
   .hero-metal { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; filter:contrast(1.1); }
   body:not(.loaded) .hero-metal { visibility:hidden; }
@@ -155,6 +169,7 @@
 
 <!-- top-right -->
 <div class="t founded"><span data-roll>ОСНОВАНО В СОФИЯ</span></div>
+<button type="button" class="t theme-toggle" id="themeToggle" aria-label="Светла / тъмна тема" title="Светла / тъмна тема"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.3" fill="none" stroke="currentColor" stroke-width="1"/><path d="M5 0.7 A4.3 4.3 0 0 1 5 9.3 Z" fill="currentColor"/></svg></button>
 <span class="t ico year"><svg width="46" height="12" viewBox="0 0 46 12" fill="none" style="overflow:visible"><path d="M0 5.77217C0 2.41054 2.31497 0 5.73655 0C9.15813 0 11.4731 2.41054 11.4731 5.77217C11.4731 9.1338 9.15813 11.5623 5.73655 11.5623C2.31497 11.5623 0 9.11586 0 5.77217ZM10.6476 5.77217C10.6476 2.86514 8.67959 0.783581 5.73655 0.783581C2.79351 0.783581 0.825489 2.86514 0.825489 5.77217C0.825489 8.6792 2.79351 10.7787 5.73655 10.7787C8.67959 10.7787 10.6476 8.65528 10.6476 5.77217ZM6.74747 3.97771C6.74747 3.40348 6.36461 3.02067 5.79036 3.02067C5.10246 3.02067 4.62391 3.48126 4.62391 4.33662H2.82937C2.82937 2.70964 3.99585 1.58509 5.8502 1.58509C7.5909 1.58509 8.60181 2.54213 8.60181 4.0136C8.60181 4.92877 8.21898 5.59872 7.45332 6.30454L6.30482 7.37522L5.48529 8.08108V8.14088H8.60181V9.64824H2.94303V8.33229L6.1134 5.29366C6.60989 4.81513 6.74148 4.39642 6.74148 3.97771H6.74747Z" fill="#121212"/><path d="M11.4727 5.77217C11.4727 2.41054 13.7876 0 17.2092 0C20.6308 0 22.9457 2.41054 22.9457 5.77217C22.9457 9.1338 20.6308 11.5623 17.2092 11.5623C13.7876 11.5623 11.4727 9.11586 11.4727 5.77217ZM22.1202 5.77217C22.1202 2.86514 20.1522 0.783581 17.2092 0.783581C14.2662 0.783581 12.2981 2.86514 12.2981 5.77217C12.2981 8.6792 14.2662 10.7787 17.2092 10.7787C20.1522 10.7787 22.1202 8.65528 22.1202 5.77217ZM13.9192 5.69441C13.9192 3.09244 15.1635 1.58509 17.2272 1.58509C19.2909 1.58509 20.535 3.09244 20.535 5.69441C20.535 8.29638 19.2909 9.82169 17.2272 9.82169C15.1635 9.82169 13.9192 8.2904 13.9192 5.69441ZM17.2272 8.31433C18.1663 8.31433 18.6209 7.32139 18.6209 5.69441C18.6209 4.06743 18.1603 3.09245 17.2272 3.09245C16.294 3.09245 15.8155 4.08537 15.8155 5.69441C15.8155 7.30345 16.2761 8.31433 17.2272 8.31433Z" fill="#121212"/><path d="M22.9414 5.77217C22.9414 2.41054 25.2564 0 28.678 0C32.0996 0 34.4145 2.41054 34.4145 5.77217C34.4145 9.1338 32.0996 11.5623 28.678 11.5623C25.2564 11.5623 22.9414 9.11586 22.9414 5.77217ZM33.589 5.77217C33.589 2.86514 31.621 0.783581 28.678 0.783581C25.735 0.783581 23.7669 2.86514 23.7669 5.77217C23.7669 8.6792 25.735 10.7787 28.678 10.7787C31.621 10.7787 33.589 8.65528 33.589 5.77217ZM29.6889 3.97771C29.6889 3.40348 29.3061 3.02067 28.7318 3.02067C28.0439 3.02067 27.5653 3.48126 27.5653 4.33662H25.7708C25.7708 2.70964 26.9373 1.58509 28.7916 1.58509C30.5323 1.58509 31.5432 2.54213 31.5432 4.0136C31.5432 4.92877 31.1604 5.59872 30.3948 6.30454L29.2462 7.37522L28.4267 8.08108V8.14088H31.5432V9.64824H25.8845V8.33229L29.0548 5.29366C29.5513 4.81513 29.6829 4.39642 29.6829 3.97771H29.6889Z" fill="#121212"/><path d="M34.4102 5.77217C34.4102 2.41054 36.7251 0 40.1467 0C43.5682 0 45.8832 2.41054 45.8832 5.77217C45.8832 9.1338 43.5682 11.5623 40.1467 11.5623C36.7251 11.5623 34.4102 9.11586 34.4102 5.77217ZM45.0577 5.77217C45.0577 2.86514 43.0897 0.783581 40.1467 0.783581C37.2036 0.783581 35.2356 2.86514 35.2356 5.77217C35.2356 8.6792 37.2036 10.7787 40.1467 10.7787C43.0897 10.7787 45.0577 8.65528 45.0577 5.77217ZM37.0302 5.75425C37.0302 3.11638 38.1607 1.58509 40.2782 1.58509C41.7318 1.58509 42.689 2.38662 42.9522 3.76238H41.1337C41.038 3.23002 40.697 2.94291 40.1766 2.94291C39.4289 2.94291 38.8187 3.57096 38.8187 5.13813H38.8546C39.2733 4.62372 39.8895 4.35455 40.6133 4.35455C42.1207 4.35455 43.1555 5.42526 43.1735 7.02832C43.1735 8.70913 42.007 9.82169 40.2125 9.82169C38.1846 9.82169 37.0182 8.36818 37.0182 5.74826L37.0302 5.75425ZM40.1048 8.41006C40.9064 8.41006 41.3072 7.83582 41.3072 7.05223C41.3072 6.23276 40.9064 5.67648 40.1048 5.67648C39.3033 5.67648 38.9025 6.23276 38.9025 7.05223C38.9025 7.8717 39.3033 8.41006 40.1048 8.41006Z" fill="#121212"/></svg></span>
 
 <!-- bottom -->
@@ -431,6 +446,23 @@ function bezier(x1, y1, x2, y2) {
 let easeFn = bezier(...P.bez);
 const easeLine = bezier(0.16, 1, 0.3, 1), easeOpen = bezier(0.76, 0, 0.24, 1);
 const wrapC = (x, L) => ((x + L / 2) % L + L) % L - L / 2;
+const THEMES = { light: [218 / 255, 243 / 255, 63 / 255], dark: [18 / 255, 18 / 255, 18 / 255] };
+const THEME = { from: THEMES.light, to: THEMES.light, t0: -1e9, cur: THEMES.light.slice() };
+function themeBg(now) {
+  const k = Math.min(1, Math.max(0, (now - THEME.t0) / 450)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  for (let i = 0; i < 3; i++) THEME.cur[i] = THEME.from[i] + (THEME.to[i] - THEME.from[i]) * e;
+  return THEME.cur;
+}
+function setTheme(dark, animate) {
+  document.documentElement.classList.toggle('dark', dark);
+  THEME.from = THEME.cur.slice(); THEME.to = dark ? THEMES.dark : THEMES.light; THEME.t0 = animate ? performance.now() : -1e9;
+  try { localStorage.setItem('tsyalo-theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+try { if (localStorage.getItem('tsyalo-theme') === 'dark') setTheme(true, false); } catch (e) {}
+addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('themeToggle');
+  if (b) b.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark'), true));
+});
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 /* =========================================================================
@@ -597,7 +629,7 @@ function frame(now) {
   gl.uniform1f(U.uSideDark, flat ? 0 : P.sideDark * HS.B); gl.uniform1f(U.uGrain, flat ? 0 : P.grain * HS.B); gl.uniform1f(U.uTime, now / 1000);
   gl.uniform1f(U.uEdgeFade, flat ? 0.0001 : Math.max(0.0001, P.edgeFade * HS.B)); gl.uniform1f(U.uRadius, P.radius); gl.uniform1f(U.uHaze, flat ? 0 : P.haze * HS.B);
   gl.uniform1f(U.uRevW, R.w); gl.uniform1f(U.uRevH, R.h); gl.uniform1f(U.uRevFeather, R.f);
-  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, hexRGB('#daf33f'));
+  gl.uniform3fv(U.uFlareCol, hexRGB(P.flareColor)); gl.uniform3fv(U.uFlareCol2, hexRGB(P.flareColor2)); gl.uniform3fv(U.uBg, themeBg(performance.now()));
   gl.uniform1i(U.uCount, Math.min(cards.length, MAXC)); gl.uniform1i(U.uDebug, (P.grid ? 1 : 0) | (QS.has('solid') ? 2 : 0));
   gl.uniform1f(U.uR, G.ratio || P.cardRatio);
   const vd = new Float32Array(12); for (let i = 0; i < NV; i++) vd.set([vidMeta[i].aspect, vidMeta[i].ready ? 1 : 0, 0, 0], i * 4);
@@ -661,7 +693,7 @@ function applyHero(HS, now) {
   // chrome planet: bottom-right of the carousel frame, right edge on 2026's; static, lit by the same light
   if (planet) {
     const pa = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, now - heroIntroT0 - 400) / 900);
-    const pw = HS.desk ? 84 : 64, ph = pw / (224 / 146);
+    const pw = HS.desk ? Math.min(170, Math.max(100, W * 0.082)) : Math.min(96, Math.max(70, W * 0.09)), ph = pw / (320 / 209);   // ≈ 118 px at 1440
     const right = HS.desk ? W - (W * 0.0206 - 1) - 1 : W - 24, bottom = Hh - 22;
     const dts = spin.last ? Math.min(0.1, (now - spin.last) / 1000) : 0; spin.last = now;
     const scrolling = now - spin.wheelAt < 220 ? 1 : 0;
