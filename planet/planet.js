@@ -46,13 +46,13 @@ void main(){
   o = vec4(col * c.a, c.a) * uAlpha;                          // premultiplied
 }`;
 
-  window.createPlanet = function (base) {
+  function createPlanetGL(base) {
     const canvas = document.createElement('canvas');
     canvas.className = 'planet';
     canvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
     const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
-    if (!gl) return null;
+    if (!gl) { canvas.remove(); return null; }
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
     gl.useProgram(prog);
@@ -103,5 +103,54 @@ void main(){
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
+  }
+
+  /* Touch screens (and any browser where WebGL fails): the same turntable frames as a plain image sequence —
+     no WebGL, no cursor light (there is no cursor). Two stacked layers cross-fade neighbouring frames. */
+  const META_S = { frames: 90, cols: 10, rows: 9, halfTurn: 10, aspect: 320 / 209 };
+  function createPlanetSprite(base) {
+    const el = document.createElement('div');
+    el.className = 'planet planet-sprite'; el.setAttribute('aria-hidden', 'true');
+    const url = base + 'planet-turn-color.webp';
+    const layer = () => { const d = document.createElement('div');
+      d.style.cssText = `position:absolute;inset:0;background:url(${url}) no-repeat;background-size:${META_S.cols * 100}% ${META_S.rows * 100}%;`;
+      el.appendChild(d); return d; };
+    const a = layer(), b = layer();
+    document.body.appendChild(el);
+    const ready = new Promise((res, rej) => { const im = new Image(); im.onload = res; im.onerror = rej; im.src = url; });
+    let ok = false; ready.then(() => ok = true, () => {});
+    const pos = f => `${(f % META_S.cols) / (META_S.cols - 1) * 100}% ${Math.floor(f / META_S.cols) / (META_S.rows - 1) * 100}%`;
+    let lastW = 0;
+    return {
+      canvas: el, ready,
+      render(s) {
+        if (!ok || s.alpha <= 0.001) { el.style.visibility = 'hidden'; return; }
+        el.style.visibility = 'visible';
+        const w = s.w, h = w / META_S.aspect;
+        if (w !== lastW) { el.style.width = w + 'px'; el.style.height = h + 'px'; lastW = w; }
+        el.style.transform = `translate(${(s.x - w / 2).toFixed(2)}px, ${(s.y - h / 2).toFixed(2)}px)`;
+        el.style.opacity = s.alpha;
+        const fr = ((s.time || 0) / META_S.halfTurn * META_S.frames) % META_S.frames, fa = Math.floor(fr);
+        a.style.backgroundPosition = pos(fa); b.style.backgroundPosition = pos((fa + 1) % META_S.frames); b.style.opacity = fr - fa;
+      },
+    };
+  }
+
+  window.createPlanet = function (base) {
+    const touch = matchMedia('(hover: none), (pointer: coarse)').matches || /[?&]sprite\b/.test(location.search);
+    if (!touch) {
+      try {
+        const p = createPlanetGL(base);
+        if (p) {
+          // if the GL textures fail to load, swap to the image sequence
+          let alt = null;
+          const wrapped = { get canvas() { return (alt || p).canvas; },
+            ready: p.ready.catch(() => { p.canvas.remove(); alt = createPlanetSprite(base); return alt.ready; }),
+            render(s) { (alt || p).render(s); } };
+          return wrapped;
+        }
+      } catch (e) { console.warn('planet GL failed, using image sequence', e); document.querySelectorAll('canvas.planet').forEach(c => c.remove()); }
+    }
+    return createPlanetSprite(base);
   };
 })();
