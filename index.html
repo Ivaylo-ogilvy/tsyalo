@@ -34,6 +34,7 @@
   .u > span + span { position:absolute; left:.3em; top:100%; }
   .w { display:inline-block; white-space:nowrap; }
   .sp { white-space:pre; }
+  .para .sp { white-space:normal; }               /* wrapped lines start flush, no hanging space */
   .pre .u > span { transform:translateY(105%); transition:none; }
   .roll-link:hover .u > span, .roll-link:focus-visible .u > span { transform:translateY(-100%); }
 
@@ -81,7 +82,7 @@
     .email { left:229.5px; }
     .email::after { transform:scaleX(1); }          /* underlined at rest, as in the frame — no hover on touch */
     .email:hover::after, .email:focus-visible::after { transform:scaleX(1); transition:none; }
-    .socials { right:29.74px; bottom:24px; }
+    .socials { right:24px; bottom:24px; }
     #kbd { display:none; }
   }
   /* mobile — Figma frame 175:179 (400 × 900) */
@@ -156,7 +157,7 @@
 <!-- bottom -->
 <div class="t label" id="label" style="bottom:24px"><span class="ln" data-roll>КРИЕЙТИВ</span><span class="ln" data-roll>СТУДИО</span></div>
 <p class="t para" id="para" style="margin:0"><span data-roll>видео продукция: от идеята и сценария през заснемането до монтажа и готовото съдържание. Специализирани сме във видеа за социални мрежи, които са бързи, ясни и направени да се гледат до края.</span></p>
-
+<div class="t" id="loader" aria-live="polite">0%</div>
 <div class="t slashes"><span data-roll>//</span></div>
 <a href="mailto:hello@tsyalo.studio" class="t email roll-link" id="email"><span data-roll>HELLO@TSYALO.STUDIO</span></a>
 <div class="t socials" id="socials">
@@ -645,7 +646,8 @@ function applyHero(HS, now) {
     const ls = 1 - Math.exp(-(1 / 60) / 0.12);
     lightPos.x += (tx - lightPos.x) * ls; lightPos.y += (ty - lightPos.y) * ls;
     const power = 1.7 * inOut(sp / 1.6);
-    relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d, power,
+    const fade = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, sp) / 0.9);       // hidden behind the loader, fades in with the sweep
+    relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d * fade, power,
                          light: { x: lightPos.x, y: lightPos.y, z: Math.max(60, HS.w * 0.11) } });
   }
   // text: the frame 1 row travels down into the frame 2 footer
@@ -658,10 +660,11 @@ function applyHero(HS, now) {
     emailEl.style.bottom = 'auto'; emailEl.style.top = (Hh - 40 + 18 * (1 - sstep(0.62, 0.95, HS.S))) + 'px';
     emailEl.style.opacity = sstep(0.62, 0.95, HS.S); emailEl.style.visibility = HS.S < 0.6 ? 'hidden' : 'visible';
     // socials: 17.9 px at the end of the row → 14.9 px in the bottom-right corner
-    const sx1 = W * 0.8571 + 111.01, sx2 = W * 0.8571 + 124.97, sy1 = HS.row1, sy2 = Hh - 38.9;
+    const sScale = lerp(17.897 / 14.914, 1, T), yearRight = W - (W * 0.0206 - 1) - 1;   // right edge of the 2026 glyphs
+    const sy1 = HS.row1, sy2 = Hh - 38.9;
     socialsEl.style.right = 'auto'; socialsEl.style.bottom = 'auto';
-    socialsEl.style.left = lerp(sx1, sx2, T) + 'px'; socialsEl.style.top = lerp(sy1, sy2, T) + 'px';
-    socialsEl.style.transform = `scale(${lerp(17.897 / 14.914, 1, T).toFixed(4)})`;
+    socialsEl.style.left = (yearRight - socialsEl.offsetWidth * sScale) + 'px'; socialsEl.style.top = lerp(sy1, sy2, T) + 'px';
+    socialsEl.style.transform = `scale(${sScale.toFixed(4)})`;
     socialsEl.style.gap = '6px';
   } else {
     for (const el of [labelEl, emailEl, socialsEl]) { el.style.top = el.style.left = el.style.right = el.style.transform = ''; el.style.bottom = ''; }
@@ -889,13 +892,28 @@ addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 resize(); applyAll(); setupRollText();
 requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
 (async () => {
-  // no loader: as soon as the type is ready, the text rolls in while the light sweeps across the relief
-  try { relief = window.createRelief(document.querySelector('.logo path').getAttribute('d'), 3640, 403); } catch (e) { console.warn('relief failed', e); }
-  if (relief) { relief.build(heroState(0).w); lightPos.x = heroState(0).lx - heroState(0).w; lightPos.y = heroState(0).ly + 200; }
-  await Promise.race([document.fonts ? document.fonts.ready : 1, new Promise(r => setTimeout(r, 1200))]);
+  // 0–100 %: fonts, the three videos and the relief logo; on reveal the text rolls in while the light sweeps the relief
+  const loaderEl = document.getElementById('loader');
+  const pr = { fonts: 0, vids: 0, relief: 0 };
+  let shown = 0, target = 0;
+  const tick = () => { target = pr.fonts * 0.2 + pr.vids * 0.6 + pr.relief * 0.2; shown += (target - shown) * 0.18; if (target - shown < 0.004) shown = target;
+                       loaderEl.textContent = Math.floor(shown * 100) + '%'; if (shown < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => pr.fonts = 1);
+  let nv = 0; videos.forEach(v => { const done = () => { nv++; pr.vids = nv / videos.length; }; v.readyState >= 2 ? done() : v.addEventListener('loadeddata', done, { once: true }); });
+  const vidsReady = Promise.all(videos.map(v => v.readyState >= 2 ? 1 : new Promise(r => v.addEventListener('loadeddata', r, { once: true }))));
+  await new Promise(r => requestAnimationFrame(r));                        // let 0% paint before the relief is built
+  try { relief = window.createRelief(document.querySelector('.logo path').getAttribute('d'), 3640, 403); if (relief) relief.build(heroState(0).w); }
+  catch (e) { console.warn('relief failed', e); relief = null; }
+  pr.relief = 1;
+  await Promise.race([Promise.all([document.fonts ? document.fonts.ready : 1, vidsReady]), new Promise(r => setTimeout(r, 20000))]);
+  pr.fonts = pr.vids = 1;
+  await new Promise(r => { const w = () => shown >= 1 ? r() : requestAnimationFrame(w); w(); });
+  await new Promise(r => setTimeout(r, 250));
+  if (relief) { const h0 = heroState(SC.s); lightPos.x = h0.lx - h0.w; lightPos.y = h0.ly + 200; }
   setupRollText();
   document.body.classList.add('loaded');
-  heroIntroT0 = performance.now() + 150;
+  heroIntroT0 = performance.now() + 250;
   REV.t0 = performance.now();
   if (!P.revealOn) { REV.done = true; revealPage(); }
 })();
