@@ -14,13 +14,13 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 precision highp float;
 uniform sampler2D uTex;
 uniform vec4 uRect;          // texture rect on screen, css px
-uniform float uDpr, uCanvasH, uSc, uB, uPower, uAlpha, uTime, uPageGlow;
+uniform float uDpr, uCanvasH, uSc, uB, uPower, uAlpha, uTime, uPageGlow, uShadow;
+uniform vec3 uFace;
 uniform vec3 uLight;         // css px, z = height above the page
 out vec4 o;
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 vec4 T(vec2 p){ return texture(uTex, (p - uRect.xy) / uRect.zw); }
 
-const vec3 FACE = vec3(0.108, 0.111, 0.118);    // dark silver (page is 0.071)
 const vec3 LT = vec3(0.0, -0.55, 0.835);        // fixed dim top light (y down)
 
 // shade one sub-sample of the metal; returns colour (straight) and coverage
@@ -42,9 +42,9 @@ vec4 metal(vec2 p, float att){
   float top = pow(max(dot(n, normalize(LT + vec3(0., 0., 1.))), 0.), 60.) * 0.9 * step(0.002, u);
   float fres = pow(u, 2.5) * 0.10 + pow(u, 8.0) * 0.55;     // thin silver line on every edge                          // faint outline everywhere
   float facing = dot(-g, normalize(l.xy + 1e-5));          // edge turned toward / away from the light
-  vec3 col = FACE * (1.0 - 0.75 * u * max(-facing, 0.));  // bevels turned away fall into shadow
+  vec3 col = uFace * (1.0 - 0.75 * u * max(-facing, 0.));  // bevels turned away fall into shadow
   float hi = key + top + fres;
-  col += vec3(0.96, 0.97, 1.0) * (1.0 - exp(-hi * 1.25)); // soft shoulder, never clips flat
+  col = mix(col, vec3(0.97, 0.98, 1.0), 1.0 - exp(-hi * 1.25));   // highlights blend toward white, never clip flat
   col += (hash(p * 3.1 + 17.0) - 0.5) * 0.012;              // fine brushed grain (static)
   return vec4(col, cov);
 }
@@ -70,7 +70,7 @@ void main(){
   // contour shadow on the page: short, falling away from the light
   float len = uB * 1.1 * clamp(length(Lc.xy) / max(uLight.z, 1.0), 0.3, 3.0);
   float sdS = T(p + ld * len).r * uSc;
-  float shadow = smoothstep(-uB * 0.9, uB * 0.5, sdS) * 0.55;
+  float shadow = smoothstep(-uB * 0.9, uB * 0.5, sdS) * 0.55 * uShadow;
   // bloom around the lit edge lines
   float facing = max(dot(-g, ld), 0.);
   float glow = t.a * pow(facing, 2.0) * att * uPower * 0.60;
@@ -115,7 +115,7 @@ void main(){
     gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['uTex', 'uRect', 'uDpr', 'uCanvasH', 'uSc', 'uB', 'uLight', 'uPower', 'uAlpha', 'uTime', 'uPageGlow'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+    const U = {}; ['uTex', 'uRect', 'uDpr', 'uCanvasH', 'uSc', 'uB', 'uLight', 'uPower', 'uAlpha', 'uTime', 'uPageGlow', 'uShadow', 'uFace'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
     const tex = gl.createTexture();
 
     // ---- signed distance field from the SVG (built once; scales cleanly because the bevel is analytic) ----
@@ -183,7 +183,8 @@ void main(){
         gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uCanvasH, canvas.height);
         gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uB, Math.max(0.8, built.bevT * sc));
         gl.uniform3f(U.uLight, s.light.x, s.light.y, s.light.z);
-        gl.uniform1f(U.uPower, s.power); gl.uniform1f(U.uAlpha, s.alpha); gl.uniform1f(U.uTime, now / 1000); gl.uniform1f(U.uPageGlow, s.pageGlow ?? 1);
+        gl.uniform1f(U.uPower, s.power); gl.uniform1f(U.uAlpha, s.alpha); gl.uniform1f(U.uTime, now / 1000); gl.uniform1f(U.uPageGlow, s.pageGlow ?? 1); gl.uniform1f(U.uShadow, s.shadow ?? 1);
+        const f = s.face || [0.108, 0.111, 0.118]; gl.uniform3f(U.uFace, f[0], f[1], f[2]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
