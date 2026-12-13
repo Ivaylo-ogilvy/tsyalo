@@ -14,7 +14,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 precision highp float;
 uniform sampler2D uTex;
 uniform vec4 uRect;          // texture rect on screen, css px
-uniform float uDpr, uCanvasH, uSc, uB, uPower, uAlpha, uTime;
+uniform float uDpr, uCanvasH, uSc, uB, uPower, uAlpha, uTime, uPageGlow;
 uniform vec3 uLight;         // css px, z = height above the page
 out vec4 o;
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
@@ -75,7 +75,7 @@ void main(){
   float facing = max(dot(-g, ld), 0.);
   float glow = t.a * pow(facing, 2.0) * att * uPower * 0.60;
   glow += t.a * 0.055;                                    // a breath of glow along the whole outline
-  vec3 rgb = mcol + vec3(0.95, 0.97, 1.0) * glow * (1.0 - cov * 0.6);
+  vec3 rgb = mcol + vec3(0.95, 0.97, 1.0) * glow * mix(uPageGlow, 0.4, cov);   // uPageGlow: bloom spilling onto the page
   float alpha = cov + (1.0 - cov) * shadow;
   o = vec4(rgb, clamp(alpha + glow * 0.0, 0., 1.)) * uAlpha;
 }`;
@@ -115,7 +115,7 @@ void main(){
     gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['uTex', 'uRect', 'uDpr', 'uCanvasH', 'uSc', 'uB', 'uLight', 'uPower', 'uAlpha', 'uTime'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+    const U = {}; ['uTex', 'uRect', 'uDpr', 'uCanvasH', 'uSc', 'uB', 'uLight', 'uPower', 'uAlpha', 'uTime', 'uPageGlow'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
     const tex = gl.createTexture();
 
     // ---- signed distance field from the SVG (built once; scales cleanly because the bevel is analytic) ----
@@ -183,7 +183,7 @@ void main(){
         gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uCanvasH, canvas.height);
         gl.uniform1f(U.uSc, sc); gl.uniform1f(U.uB, Math.max(0.8, built.bevT * sc));
         gl.uniform3f(U.uLight, s.light.x, s.light.y, s.light.z);
-        gl.uniform1f(U.uPower, s.power); gl.uniform1f(U.uAlpha, s.alpha); gl.uniform1f(U.uTime, now / 1000);
+        gl.uniform1f(U.uPower, s.power); gl.uniform1f(U.uAlpha, s.alpha); gl.uniform1f(U.uTime, now / 1000); gl.uniform1f(U.uPageGlow, s.pageGlow ?? 1);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
