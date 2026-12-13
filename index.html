@@ -98,6 +98,7 @@
   .label { left:24px; }
   .label .ln { line-height:1.2; }
   .socials { transform-origin:0 0; }
+  .relief { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
   .hero-metal { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; filter:contrast(1.1); }
   body:not(.loaded) .hero-metal { visibility:hidden; }
   .logo { opacity:0; }
@@ -155,7 +156,7 @@
 <!-- bottom -->
 <div class="t label" id="label" style="bottom:24px"><span class="ln" data-roll>КРИЕЙТИВ</span><span class="ln" data-roll>СТУДИО</span></div>
 <p class="t para" id="para" style="margin:0"><span data-roll>видео продукция: от идеята и сценария през заснемането до монтажа и готовото съдържание. Специализирани сме във видеа за социални мрежи, които са бързи, ясни и направени да се гледат до края.</span></p>
-<div class="t" id="loader" aria-live="polite">0%</div>
+
 <div class="t slashes"><span data-roll>//</span></div>
 <a href="mailto:hello@tsyalo.studio" class="t email roll-link" id="email"><span data-roll>HELLO@TSYALO.STUDIO</span></a>
 <div class="t socials" id="socials">
@@ -175,6 +176,7 @@
 <script type="application/octet-stream" id="vid-2" data-name="Caffeine — Gawx" data-src="videos/caffeine.mp4"></script>
 
 
+<script src="relief/relief.js"></script>
 <script>
 "use strict";
 /* =========================================================================
@@ -624,16 +626,27 @@ function heroState(S) {
 }
 const labelEl = document.getElementById('label'), paraEl = document.getElementById('para'), emailEl = document.getElementById('email'), socialsEl = document.getElementById('socials');
 const logoEl = document.querySelector('.logo');
-let hero = null, heroIntro = 0, heroIntroT0 = -1;
+let relief = null, heroIntroT0 = -1;
+const lightPos = { x: -9999, y: 0 }, lightMouse = { x: 0, y: 0, has: false };
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lightMouse.x = e.clientX; lightMouse.y = e.clientY; lightMouse.has = true; }, { passive: true });
 function applyHero(HS, now) {
   // flat neon logo takes over at the end
   logoEl.style.opacity = HS.alphaFlat;
-  // metal logo
-  if (heroIntroT0 > 0) heroIntro = inOut((now - heroIntroT0) / 1400);
-  if (hero) {
-    hero.canvas.style.filter = `contrast(1.1) blur(${((1 - heroIntro) * 10).toFixed(2)}px)`;
-    hero.set({ x: HS.lx, y: HS.ly, w: HS.w * (0.96 + 0.04 * heroIntro), hover: HS.hover, flat: HS.flatten, alpha: HS.alpha3d * heroIntro });
-    hero.render(now);
+  // light-only relief: the shape never moves; the light sweeps in during the intro, then follows the cursor
+  if (relief) {
+    if (!relief.built) relief.build(heroState(0).w);
+    const lh = HS.w / LOGO_AR, sp = (now - heroIntroT0) / 1000;
+    let tx, ty;
+    if (heroIntroT0 < 0 || sp < 3.2) {                                   // intro sweep: low-left → across → settles above
+      const u = inOut(Math.max(0, sp) / 3.2);
+      tx = HS.lx + HS.w * lerp(-0.75, 0.25, u); ty = HS.ly + lh * lerp(2.4, -1.6, u) - Math.sin(u * Math.PI) * lh * 1.2;
+    } else if (lightMouse.has) { tx = lightMouse.x; ty = lightMouse.y; }
+    else { tx = HS.lx + Math.sin(now / 4200) * HS.w * 0.35; ty = HS.ly - lh * 1.4 + Math.cos(now / 5300) * lh * 0.8; }
+    const ls = 1 - Math.exp(-(1 / 60) / 0.12);
+    lightPos.x += (tx - lightPos.x) * ls; lightPos.y += (ty - lightPos.y) * ls;
+    const power = 1.7 * inOut(sp / 1.6);
+    relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d, power,
+                         light: { x: lightPos.x, y: lightPos.y, z: Math.max(60, HS.w * 0.11) } });
   }
   // text: the frame 1 row travels down into the frame 2 footer
   const T = HS.T;
@@ -876,26 +889,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 resize(); applyAll(); setupRollText();
 requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
 (async () => {
-  // 0–100 %: fonts, the three videos and the metal logo (model + studio lighting, by bytes)
-  const loaderEl = document.getElementById('loader');
-  const pr = { fonts: 0, vids: 0, metal: 0 };
-  let shown = 0, target = 0;
-  const tick = () => { target = pr.fonts * 0.1 + pr.vids * 0.25 + pr.metal * 0.65; shown += (target - shown) * 0.18; if (target - shown < 0.004) shown = target;
-                       loaderEl.textContent = Math.floor(shown * 100) + '%'; if (shown < 1) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => pr.fonts = 1);
-  let nv = 0; videos.forEach(v => { const done = () => { nv++; pr.vids = nv / videos.length; }; v.readyState >= 2 ? done() : v.addEventListener('loadeddata', done, { once: true }); });
-  const metalReady = import('./metal/hero-metal.js')
-    .then(m => { hero = m.createHeroMetal({ base: 'metal/', onProgress: p => pr.metal = p }); return hero.ready; })
-    .then(() => { pr.metal = 1; }, err => { console.warn('metal logo failed', err); pr.metal = 1; hero = null; });
-  const vidsReady = Promise.all(videos.map(v => v.readyState >= 2 ? 1 : new Promise(r => v.addEventListener('loadeddata', r, { once: true }))));
-  await Promise.race([Promise.all([document.fonts ? document.fonts.ready : 1, vidsReady, metalReady]), new Promise(r => setTimeout(r, 20000))]);
-  pr.fonts = pr.vids = pr.metal = 1;
-  await new Promise(r => { const w = () => shown >= 1 ? r() : requestAnimationFrame(w); w(); });
-  await new Promise(r => setTimeout(r, 250));
+  // no loader: as soon as the type is ready, the text rolls in while the light sweeps across the relief
+  try { relief = window.createRelief(document.querySelector('.logo path').getAttribute('d'), 3640, 403); } catch (e) { console.warn('relief failed', e); }
+  if (relief) { relief.build(heroState(0).w); lightPos.x = heroState(0).lx - heroState(0).w; lightPos.y = heroState(0).ly + 200; }
+  await Promise.race([document.fonts ? document.fonts.ready : 1, new Promise(r => setTimeout(r, 1200))]);
   setupRollText();
   document.body.classList.add('loaded');
-  heroIntroT0 = performance.now() + 250;
+  heroIntroT0 = performance.now() + 150;
   REV.t0 = performance.now();
   if (!P.revealOn) { REV.done = true; revealPage(); }
 })();
