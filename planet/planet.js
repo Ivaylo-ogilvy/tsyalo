@@ -1,8 +1,10 @@
 /* ЦЯЛО — chrome planet mark. The approved Blender render (front view) is the base image; a camera-space
    normal map baked from the same camera lets one light (the cursor) add live glints on the bevels and a soft
    sheen on the faces, and dim the edges turned away from it. The planet itself never moves.
-   Usage: const p = createPlanet('planet/'); each frame p.render({ x, y, w, alpha, power, light:{x,y,z} })
-          x, y = centre in css px, w = width in css px. */
+   v2: a Blender turntable — 90 frames over 180° (the mark is symmetric, so half a turn loops) packed in a
+   colour atlas and a normal atlas; playback cross-fades neighbouring frames, the cursor light applies to each.
+   Usage: const p = createPlanet('planet/'); each frame p.render({ x, y, w, alpha, power, time, light:{x,y,z} })
+          x, y = centre in css px, w = width in css px, time = seconds. */
 (function () {
   'use strict';
   const VS = `#version 300 es
@@ -11,14 +13,23 @@ void main(){ vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p,
   const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uCol, uNrm;
+uniform vec4 uFr;            // frame A index, frame B index, blend, unused
+uniform vec2 uGrid;          // atlas columns, rows
 uniform vec2 uSize;          // canvas size, css px
 uniform vec3 uLight;         // light relative to the canvas, css px (y down), z = height above the page
 uniform float uPower, uAlpha;
 in vec2 vUv; out vec4 o;
 void main(){
-  vec4 c = texture(uCol, vUv);
+  vec2 inset = vUv * 0.996 + 0.002;                           // stay inside the cell
+  vec2 ca = (vec2(mod(uFr.x, uGrid.x), floor(uFr.x / uGrid.x)) + inset) / uGrid;
+  vec2 cb = (vec2(mod(uFr.y, uGrid.x), floor(uFr.y / uGrid.x)) + inset) / uGrid;
+  vec4 c = mix(texture(uCol, ca), texture(uCol, cb), uFr.z);  // straight alpha in the atlas
   if (c.a < 0.002) { o = vec4(0.); return; }
-  vec3 e = texture(uNrm, vUv).rgb * 2.0 - 1.0;
+  vec4 na = texture(uCol, ca), nb = texture(uCol, cb);
+  vec3 ea = texture(uNrm, ca).rgb, eb = texture(uNrm, cb).rgb;
+  vec3 e = mix(ea * na.a + vec3(0.5, 0.5, 0.0) * (1. - na.a), eb * nb.a + vec3(0.5, 0.5, 0.0) * (1. - nb.a), uFr.z);
+  c.rgb = (na.rgb * na.a * (1. - uFr.z) + nb.rgb * nb.a * uFr.z) / max(c.a, 1e-4);   // blend premultiplied, back to straight
+  e = e * 2.0 - 1.0;
   vec3 n = normalize(vec3(e.x, -e.y, -e.z));                 // Blender camera space → screen (x right, y down, z to viewer)
   vec3 P = vec3(vUv * uSize, 0.);
   vec3 L = uLight - P; float dist = length(L); vec3 l = L / dist;
@@ -47,9 +58,10 @@ void main(){
     gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['uCol', 'uNrm', 'uSize', 'uLight', 'uPower', 'uAlpha'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+    const U = {}; ['uCol', 'uNrm', 'uFr', 'uGrid', 'uSize', 'uLight', 'uPower', 'uAlpha'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
     const texs = [gl.createTexture(), gl.createTexture()];
-    let aspect = 640 / 416, loaded = 0;
+    const META = { frames: 90, cols: 10, rows: 9, halfTurn: 10 };   // 2° per frame, 10 s per half turn
+    let aspect = 1, loaded = 0;
     const load = (url, i) => new Promise((res, rej) => {
       const im = new Image(); im.decoding = 'async';
       im.onload = () => {
@@ -59,12 +71,12 @@ void main(){
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        if (!i) aspect = im.naturalWidth / im.naturalHeight;
+        if (!i) aspect = (im.naturalWidth / META.cols) / (im.naturalHeight / META.rows);
         loaded++; res();
       };
       im.onerror = rej; im.src = url;
     });
-    const ready = Promise.all([load(base + 'planet-color.png', 0), load(base + 'planet-normal.png', 1)]);
+    const ready = Promise.all([load(base + 'planet-turn-color.webp', 0), load(base + 'planet-turn-normal.webp', 1)]);
     let lastW = 0, lastH = 0;
     return {
       canvas, ready,
@@ -83,6 +95,8 @@ void main(){
         gl.uniform1i(U.uCol, 0); gl.uniform1i(U.uNrm, 1);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texs[0]);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texs[1]);
+        const fr = ((s.time || 0) / META.halfTurn * META.frames) % META.frames, fa = Math.floor(fr);
+        gl.uniform4f(U.uFr, fa, (fa + 1) % META.frames, fr - fa, 0); gl.uniform2f(U.uGrid, META.cols, META.rows);
         gl.uniform2f(U.uSize, w, h);
         gl.uniform3f(U.uLight, s.light.x - left, s.light.y - top, s.light.z);
         gl.uniform1f(U.uPower, s.power); gl.uniform1f(U.uAlpha, s.alpha);

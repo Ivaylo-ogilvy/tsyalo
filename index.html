@@ -100,6 +100,7 @@
   .label .ln { line-height:1.2; }
   .socials { transform-origin:0 0; }
   .relief { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+  body:not(.revealed) .email::after { transform:scaleX(0); }          /* no underline before the email itself rolls in */
   .planet { position:fixed; left:0; top:0; z-index:3; pointer-events:none; visibility:hidden; }
   .hero-metal { position:fixed; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; filter:contrast(1.1); }
   body:not(.loaded) .hero-metal { visibility:hidden; }
@@ -220,7 +221,7 @@ const PRESETS = {
   'Flat (layout check)': { flat: true },
 };
 /* scroll hero: SC.t is where the scroll has taken us (0 = metal hero, 1 = carousel), SC.s follows it smoothly */
-const SC = { t: 0, s: 0, range: 1 };
+const SC = { t: 1, s: 1, range: 1 };   // planet preview: the page opens on the carousel frame (no hero)
 const LS_KEY = 'tsyalo-proto-v4';
 let P = structuredClone(DEFAULTS);
 try { const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (s) { delete s.freeze; P = Object.assign(structuredClone(DEFAULTS), s); } } catch (e) {}
@@ -460,8 +461,10 @@ function step(n) {
   tw = live || Math.abs(v0) > 5 ? { p0: offset, p1: target, v0, t0: nowMs, dur: P.stepDur * (live ? P.chainDur : 1), kind: 'herm' }
                                : { p0: offset, p1: target, v0: 0, t0: nowMs, dur: P.stepDur, kind: 'bez' };
 }
+function noteCarouselScroll() { spin.wheelAt = performance.now(); }
 function onWheelDelta(d) {
   if (!REV.done && P.revealOn) return;
+  noteCarouselScroll();
   if (P.mode === 'segmented') { wheelAcc += d; while (Math.abs(wheelAcc) >= P.wheelStep) { const s = Math.sign(wheelAcc); wheelAcc -= s * P.wheelStep; step(s); } }
   else scrollTarget += d * P.scrollGain * P.dir;   // scrolling moves the carousel directly; it glides to the target
 }
@@ -469,6 +472,7 @@ function onWheelDelta(d) {
 // scrolling up from the carousel plays the transition back to the hero.
 function routeScroll(d) {
   if (!document.body.classList.contains('loaded')) return;
+  { onWheelDelta(d); return; }                                   // planet preview: no hero — scroll drives the carousel only
   const span = Math.max(500, Hh * 1.15);
   if (d > 0 && SC.t < 1) { SC.t = Math.min(1, SC.t + d / span); return; }
   if (d < 0 && (SC.t > 0)) { SC.t = Math.max(0, SC.t + d / span); return; }
@@ -631,14 +635,15 @@ function heroState(S) {
 const labelEl = document.getElementById('label'), paraEl = document.getElementById('para'), emailEl = document.getElementById('email'), socialsEl = document.getElementById('socials');
 const logoEl = document.querySelector('.logo');
 let relief = null, planet = null, heroIntroT0 = -1;
+// planet spin: its own clock, running 10 % faster while the carousel is being scrolled (eased in and out)
+const spin = { phase: 0, last: 0, boost: 0, wheelAt: -1e9 };
 const lightPos = { x: -9999, y: 0 }, lightMouse = { x: 0, y: 0, has: false };
 addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lightMouse.x = e.clientX; lightMouse.y = e.clientY; lightMouse.has = true; }, { passive: true });
 function applyHero(HS, now) {
   // flat neon logo takes over at the end
   logoEl.style.opacity = HS.alphaFlat;
   // light-only relief: the shape never moves; the light sweeps in during the intro, then follows the cursor
-  if (relief) {
-    if (!relief.built) relief.build(heroState(0).w);
+  {
     const lh = HS.w / LOGO_AR, sp = (now - heroIntroT0) / 1000;
     let tx, ty;
     if (heroIntroT0 < 0 || sp < 3.2) {                                   // intro sweep: low-left → across → settles above
@@ -650,15 +655,19 @@ function applyHero(HS, now) {
     lightPos.x += (tx - lightPos.x) * ls; lightPos.y += (ty - lightPos.y) * ls;
     const power = 1.7 * inOut(sp / 1.6);
     const fade = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, sp) / 0.9);       // hidden behind the loader, fades in with the sweep
-    relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d * fade, power, pageGlow: 0, shadow: 0, face: [0.50, 0.51, 0.53],   // lime page: no bloom, no drop shadow, light silver
+    if (relief) relief.render(now, { x: HS.lx, y: HS.ly, w: HS.w, alpha: HS.alpha3d * fade, power, pageGlow: 0, shadow: 0, face: [0.50, 0.51, 0.53],   // lime page: no bloom, no drop shadow, light silver
                          light: { x: lightPos.x, y: lightPos.y, z: Math.max(60, HS.w * 0.11) } });
   }
   // chrome planet: bottom-right of the carousel frame, right edge on 2026's; static, lit by the same light
   if (planet) {
-    const pa = sstep(0.62, 0.95, HS.S) * (heroIntroT0 < 0 ? 0 : 1);
-    const pw = HS.desk ? 132 : 96, ph = pw / (640 / 416);
-    const right = HS.desk ? W - (W * 0.0206 - 1) - 1 : W - 24, bottom = HS.desk ? Hh - 38 : Hh - 24;
-    planet.render({ x: right - pw / 2, y: bottom - ph / 2, w: pw, alpha: pa, power: 1.6,
+    const pa = heroIntroT0 < 0 ? 0 : inOut(Math.max(0, now - heroIntroT0 - 400) / 900);
+    const pw = HS.desk ? 84 : 64, ph = pw / (224 / 146);
+    const right = HS.desk ? W - (W * 0.0206 - 1) - 1 : W - 24, bottom = Hh - 22;
+    const dts = spin.last ? Math.min(0.1, (now - spin.last) / 1000) : 0; spin.last = now;
+    const scrolling = now - spin.wheelAt < 220 ? 1 : 0;
+    spin.boost += (scrolling - spin.boost) * (1 - Math.exp(-dts / 0.35));   // ease into / out of the faster spin
+    spin.phase += dts * (1 + 0.10 * spin.boost);
+    planet.render({ x: right - pw / 2, y: bottom - ph / 2, w: pw, alpha: pa, power: 1.6, time: spin.phase,
                     light: { x: lightPos.x, y: lightPos.y, z: 260 } });
   }
   socialsEl.style.opacity = 1 - sstep(0.35, 0.6, HS.S); socialsEl.style.visibility = HS.S > 0.6 ? 'hidden' : 'visible';
@@ -680,6 +689,7 @@ function applyHero(HS, now) {
     socialsEl.style.gap = '6px';
   } else {
     for (const el of [labelEl, emailEl, socialsEl]) { el.style.top = el.style.left = el.style.right = el.style.transform = ''; el.style.bottom = ''; }
+    labelEl.style.bottom = '24px';                                   // keep КРИЕЙТИВ СТУДИО on the footer line (its inline bottom was being cleared)
     emailEl.style.opacity = sstep(0.62, 0.95, HS.S); emailEl.style.visibility = HS.S < 0.6 ? 'hidden' : 'visible';
   }
 }
@@ -915,8 +925,6 @@ requestAnimationFrame(t => { last = t; nowMs = t; restSince = t; frame(t); });
   let nv = 0; videos.forEach(v => { const done = () => { nv++; pr.vids = nv / videos.length; }; v.readyState >= 2 ? done() : v.addEventListener('loadeddata', done, { once: true }); });
   const vidsReady = Promise.all(videos.map(v => v.readyState >= 2 ? 1 : new Promise(r => v.addEventListener('loadeddata', r, { once: true }))));
   await new Promise(r => requestAnimationFrame(r));                        // let 0% paint before the relief is built
-  try { relief = window.createRelief(document.querySelector('.logo path').getAttribute('d'), 3640, 403); if (relief) relief.build(heroState(0).w); }
-  catch (e) { console.warn('relief failed', e); relief = null; }
   try { planet = window.createPlanet('planet/'); if (planet) await Promise.race([planet.ready, new Promise(r => setTimeout(r, 8000))]); }
   catch (e) { console.warn('planet failed', e); planet = null; }
   pr.relief = 1;
